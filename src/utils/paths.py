@@ -1,8 +1,9 @@
 """Path and credential resolution shared by the CS277 task code.
 
-Code lives in CS277_proj. Two artefact roots exist:
+Code lives in CS277_proj. Three artefact roots exist:
 
   * ``RUNS``    - dated retained detection result (gitignored)
+  * ``DIAGNOSIS`` - dated retained comparative-diagnosis result (gitignored)
   * ``RESULTS`` - presentation results for a course task, outside this repository
 
 Override either with ``CS277_RUNS`` / ``CS277_RESULTS``.
@@ -17,6 +18,7 @@ REPO = Path(__file__).resolve().parents[2]  # CS277_proj
 DATA = REPO / "data"
 RFC_DATA = DATA / "rfc-bench"                       # release CSVs, html cache, pairs
 RUNS = Path(os.environ.get("CS277_RUNS", REPO / "output" / "detection" / "261106-calibrated-semantic-detection"))
+DIAGNOSIS = REPO / "output" / "diagnosis" / "261106-comparative-diagnosis"
 RESULTS = Path(
     os.environ.get("CS277_RESULTS", REPO.parent / "pre-26-11-10" / "member3")
 )

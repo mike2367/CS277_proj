@@ -8,9 +8,7 @@ output/
 # private working documents (issues / todo / run prompts)
 docs/issues_*
 docs/todo_*
-doc/issues_*
-doc/todo_*
-doc/prompts/
+docs/prompts/
 
 # supervisor run records
 .michael_d/
