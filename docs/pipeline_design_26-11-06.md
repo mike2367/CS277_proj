@@ -87,7 +87,7 @@ CS277_proj/
 │   │   └── figures.py            # paper-figure renderer for a deliverable
 │   └── utils/paths.py            # DATA / RFC_DATA / RUNS / RESULTS + .env loader
 ├── data/rfc-bench/{release,cache}/, pairs.jsonl      # gitignored
-├── output/detection/261106-direct-paragraph-classification/               # latest final results only
+├── output/detection/261106-calibrated-semantic-detection/               # latest final results only
 ├── docs/                                             # spec, registers, archive
 └── doc/prompts/                                      # gitignored run contracts
 ```
@@ -147,8 +147,8 @@ Our model is **not** the paper's (`DeepSeek-chat` / `DeepSeek-reasoner`), and ou
 | `data/rfc-bench/release/` | release CSVs |
 | `data/rfc-bench/cache/` | fetched article HTML |
 | `data/rfc-bench/pairs.jsonl` | reconstructed pairs with Jaccard and length ratio |
-| `output/detection/261106-direct-paragraph-classification/predictions.jsonl` | per-item raw output, parsed label, usage |
-| `output/detection/261106-direct-paragraph-classification/summary.json` | metrics, per-category, elapsed |
+| `output/detection/261106-calibrated-semantic-detection/predictions.jsonl` | per-item raw output, parsed label, usage |
+| `output/detection/261106-calibrated-semantic-detection/summary.json` | metrics, per-category, elapsed |
 
 `output/` is gitignored. Durable numbers are copied into §9 before closure.
 
@@ -244,7 +244,7 @@ All 1,600 items fall in the length band. Equal all-item and length-matched accur
 
 ## 12. Recovery handoff (2026-11-06)
 
-The OpenCode conversation stopped at the provider free-usage limit while reviewing its presentation. The 12-slide replacement, speaker notes, charts and source-hashed `verified_results.json` are under `docs/presentation/`. The evidence builder is `src/tasks/rfc_bench/presentation.py`.
+The OpenCode conversation stopped at the provider free-usage limit while reviewing its presentation. The current 15-slide deck, speaker notes, charts and source-hashed `verified_results.json` are under `docs/presentation/`. The evidence builder is `src/tasks/rfc_bench/presentation.py`.
 
 Targeted fixes: honor the generator endpoint override; redact keys in HTTP errors and fail immediately on HTTP 402; write failed calls as invalid prediction rows; parse E6b's explicit verdict rather than incidental words; fit probe preprocessing within folds and pool held-out metrics. Offline regression tests cover these failures. Only the current completed comparisons are retained.
 
@@ -255,6 +255,35 @@ E6b remains unrun and E5 remains interrupted, as requested in the original chat.
 
 The source presentation is now Marp Markdown, exported to PowerPoint, PDF and HTML. Exact source/edited token differences are highlighted in blue/amber without changing the paragraph text. The batch evaluator is `evaluate_detection.py`; the reader-facing workflow is `detection_experiments.ipynb`. Surface analysis is an executed notebook, `surface_analysis.ipynb`, with data checks, pooled metrics, category plots and confusion matrices. Its small shared estimator module is `surface_baselines.py`. The notebooks preserve the established scoring protocol and default to offline execution.
 
-Output retention: follow the SI364 task/date/descriptive-result convention. The retained delivery is `output/detection/261106-direct-paragraph-classification/`: `results.md` is the readable decision, `summary.json` holds final metrics/comparison aggregates, and `predictions.jsonl` holds only E1 individual decisions. No alternative met the promotion rule. Completed variant folders and per-item dumps are disposed of; their findings survive in the summary and notebook. Experiment runs retain no files unless `--output-dir` explicitly names a selected dated delivery. No `latest` alias, audit or diagnostic handoff is retained without an explicit request.
+Output retention: follow the SI364 task/date/descriptive-result convention. The retained delivery is `output/detection/261106-calibrated-semantic-detection/`: `results.md` is the readable decision, `summary.json` holds final metrics/comparison aggregates, and `predictions.jsonl` holds the frozen semantic detector and concurrent E1 controls on both final evaluation sets. Completed trial folders and per-item dumps are disposed of; development and earlier findings survive as aggregates in the summary and notebook. Experiment runs retain no files unless `--output-dir` explicitly names a selected dated delivery. No `latest` alias, audit or diagnostic handoff is retained without an explicit request.
 
-Acceptance interpretation: E1 meets the numerical minimum on the rule-built CMIN set (63.25% overall and length-matched, 0 invalid), but no completed prompt variant reaches the 65% strong bar or qualifies for promotion. This supports a completed experiment with limited/negative findings, not a robust detector, general reasoning-deficit claim or reproduction of the original benchmark. Independent validation of the constructed edits remains outstanding.
+Acceptance interpretation before E7: E1 meets the numerical minimum on the rule-built CMIN set (63.25% overall and length-matched, 0 invalid), but no completed prompt variant reaches the 65% strong bar or qualifies for promotion. This supports a completed experiment with limited/negative findings, not a robust detector, general reasoning-deficit claim or reproduction of the original benchmark. Independent validation of the constructed edits remains outstanding.
+
+
+## 13. Mechanism-directed improvement protocol (6 November 2026)
+
+User-authorized E7 targets the observed asymmetric errors: original specificity 89.25%, edited recall 37.25%. It replaces a single opaque verdict with local semantic checks and a manipulation score, then calibrates one threshold using development labels. It uses no original at inference, category labels, retrieval, generated comparison, voting or ensemble. Development tickers satisfy SHA-256(ticker) modulo 5 = 0: 319 pairs, seven tickers. The remaining 481 pairs/34 tickers are held out from candidate development. Existing E1 aggregate performance has been seen, so this is a prospective intervention on the existing set, not a newly collected external test.
+
+Freeze prompt and threshold before the held-out call. Fit the threshold on development accuracy over the fixed 0.05–0.95 grid in steps of 0.05; break ties toward 0.5, then higher thresholds. Report all 962 held-out items, length-matched accuracy, invalid rate, macro-F1, MCC and category direction against the same-item E1. Strong criterion: accuracy >=65%, invalid <=1%. Promotion additionally requires >=4 percentage points over same-item E1 with consistent category direction. Do not tune after inspecting held-out results. Preserve development/final aggregates in the final report, dispose of trial raw outputs and temporary files. Rule-built data validity remains a limitation, never repaired by silently dropping difficult test examples.
+
+The held-out comparison will rerun the original E1 prompt contemporaneously on the same 962 items and provider, rather than rely only on yesterday’s predictions. A train-fitted TF-IDF similarity check found one held-out original with cosine similarity >0.90 to a development original; retain it in the primary test and report an exclusion sensitivity analysis separately.
+
+E7 uses labeled development examples solely to fit its decision threshold, so it is not a zero-shot method and must be labeled accordingly. Include its uncalibrated 0.50 decision as an ablation to distinguish the semantic-check prompt from the threshold correction. No sampled-output averaging or ensemble is used. All primary scores keep the fixed held-out denominator; invalid responses are reported explicitly rather than hidden.
+
+Frozen before held-out execution: E7 semantic-consistency prompt SHA-256 `1a4e1126cc1ef84ba908ed7ed1f42039bc42912aec746504ea8728e75e4d3148`; threshold **0.20**. Development (638 items): original E1 61.29%; E7 at 0.50 64.89%; calibrated E7 67.24%, 0 invalid. Category accuracies: flipping 73.97%, numerical 62.68%, sentiment 60.34%, causal 72.16%; all exceed the corresponding development E1 values. Final SCORE parsing accepts the explicit terminal field whether preceded by a newline or sentence whitespace; no label-dependent parsing is used.
+
+Fresh confirmation, frozen before any candidate held-out result is inspected: use all available CMIN-US raw files, exclude the original 41 tickers and normalized originals, order candidates by SHA-256("confirmation-261106:" + source-text SHA-1), accept 100 pairs per category with at most five pairs per category/ticker, applying unchanged rules-v1 and acceptance gates. No filtering based on model scores or semantic difficulty. Run the frozen E7/0.20 and a contemporaneous E1 on all 800 items once. The primary historical held-out result is still reported even if confirmation is worse; do not resample this confirmation to reach a threshold. The frozen constructor is `build_pairs_cmin.confirmation_pairs`.
+
+
+## 14. Frozen E7 result and acceptance (6 November 2026)
+
+| Evaluation | Items | Concurrent E1 | Semantic score at 0.50 | Calibrated E7 at 0.20 | Invalid | Decision |
+|---|---:|---:|---:|---:|---:|---|
+| heldout | 962 | 0.6476 | 0.6757 | **0.6861** | 0 | strong score passes; promotion does not pass |
+| confirmation | 800 | 0.6338 | 0.6700 | **0.6825** | 0 | strong score passes; promotion passes |
+
+Accuracy rises from 64.76% to 68.61% on the 962 historical held-out items and from 63.38% to 68.25% on the 800 fresh items. Both exceed the fixed 65% strong-score criterion without changing the frozen prompt/threshold. The fresh comparison gains 4.875 percentage points with all category directions positive; the historical comparison gains 3.85 points and slightly regresses on Numerical/Flipping, so its stricter promotion verdict remains negative. The latter set had prior diagnostic inspection; the fresh set is the clean confirmation.
+
+The fresh set has 100 pairs per category from 62 unused tickers, no normalized duplicate originals and no old/fresh TF-IDF cosine similarity above 0.90. The historical set has one such near-duplicate to development; its exclusion sensitivity is recorded separately without changing the primary denominator. Reported provider model is deepseek-flash for candidate and controls. The candidate is a single scored call, with no ensemble or output averaging. Development score fitting is explicitly supervised calibration.
+
+Final artifacts: `output/detection/261106-calibrated-semantic-detection/{results.md,summary.json,predictions.jsonl}`, executed notebooks and the updated 15-slide Marp presentation. The final fresh input is `data/cmin-pairs/confirmation-261106.jsonl`. All development raw predictions, temporary runs/logs and old delivery folders are disposed of after verification. Numerical edits and semantic label validity remain research limitations; these results do not establish a general misinformation detector.

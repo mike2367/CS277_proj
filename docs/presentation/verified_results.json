@@ -671,54 +671,616 @@
     }
   },
   "decision": {
-    "retained_method": "Direct paragraph classification without examples (E1)",
-    "reason": "No tested prompt change met the predeclared +4 percentage-point improvement and consistent category-direction rule.",
+    "retained_method": "Development-calibrated local semantic detector",
+    "strong_score": "Passed on both frozen evaluation sets",
+    "promotion": "Fresh confirmation passes +4-point/all-category rule; historical held-out result does not",
+    "inference_command": "python -m src.tasks.rfc_bench.evaluate_detection --variant semantic_consistency --threshold 0.20",
     "result_date": "2026-11-06",
-    "source_experiment": {
-      "variant": "zero_shot",
-      "model": "deepseek-chat",
-      "requested_model": "deepseek-chat",
-      "reported_models": [
-        "deepseek-flash"
-      ],
-      "tag": "e1",
-      "control": "paired",
-      "pairs": "D:\\Bertram Rowen\\texts\\code\\CS277\\proj\\CS277_proj\\data\\cmin-pairs\\pairs.jsonl",
-      "items": 1600,
-      "elapsed_s": 318.3,
-      "acc": 0.6325,
-      "macro_f1": 0.6059,
-      "mcc": 0.3102,
-      "invalid": 0,
-      "n_valid": 1600,
-      "len_matched": {
-        "n": 1600,
-        "acc": 0.6325,
-        "macro_f1": 0.6059,
-        "mcc": 0.3102,
-        "invalid": 0
+    "retention": "Only final test decisions/concurrent controls, aggregate development evidence, final confirmation input and current deliverables retained."
+  },
+  "improvement": {
+    "variant": "semantic_consistency",
+    "threshold": 0.2,
+    "prompt_sha256": "1a4e1126cc1ef84ba908ed7ed1f42039bc42912aec746504ea8728e75e4d3148",
+    "system_prompt": "You detect small meaning-changing edits in financial news. The input is one paragraph, either unchanged or subtly manipulated; the two classes are equally likely. Fluency and a realistic topic do not establish that it is unchanged. Check: (1) direction and actor/action consistency across clauses; (2) numerical relationships, units, dates and magnitudes when constrained by the paragraph; (3) emotional intensity or certainty that does not fit the specific supporting facts or its grammatical attachment; (4) whether causal, concessive or temporal links actually express the relationship between events. Consider both added and weakened claims. Distinguish coherent quoted opinion from editorial wording that distorts it. Do not treat missing external evidence, negative news, HTML artifacts or truncation alone as proof of an edit. An isolated plausible number may be impossible to authenticate; acknowledge that uncertainty instead of inventing a fact check. Do not reconstruct or compare against an imagined original. Identify the strongest local evidence for and against manipulation, then estimate the probability of a meaning-changing edit from 0 to 100. Output at most three short sentences, followed by exactly SCORE: <integer from 0 to 100>.",
+    "development": {
+      "threshold": 0.2,
+      "items": 638,
+      "metrics": {
+        "acc": 0.6724,
+        "macro_f1": 0.6602,
+        "mcc": 0.3727,
+        "invalid": 0,
+        "n_valid": 638,
+        "len_matched": {
+          "n": 638,
+          "acc": 0.6724,
+          "macro_f1": 0.6602,
+          "mcc": 0.3727,
+          "invalid": 0
+        }
       },
-      "per_category_acc": {
-        "flipping": 0.735,
-        "numerical": 0.56,
-        "sentiment": 0.545,
-        "causal": 0.69
+      "per_category": {
+        "sentiment": 0.6034,
+        "flipping": 0.7397,
+        "numerical": 0.6268,
+        "causal": 0.7216
+      },
+      "uncalibrated": {
+        "acc": 0.6489,
+        "macro_f1": 0.6163,
+        "mcc": 0.3666,
+        "invalid": 0,
+        "n_valid": 638,
+        "len_matched": {
+          "n": 638,
+          "acc": 0.6489,
+          "macro_f1": 0.6163,
+          "mcc": 0.3666,
+          "invalid": 0
+        }
+      },
+      "prompt_sha256": "1a4e1126cc1ef84ba908ed7ed1f42039bc42912aec746504ea8728e75e4d3148",
+      "class_counts": {
+        "0": {
+          "items": 319,
+          "correct_uncalibrated": 300,
+          "correct_calibrated": 275
+        },
+        "1": {
+          "items": 319,
+          "correct_uncalibrated": 114,
+          "correct_calibrated": 154
+        }
+      },
+      "threshold_curve": [
+        {
+          "threshold": 0.05,
+          "accuracy": 0.5
+        },
+        {
+          "threshold": 0.1,
+          "accuracy": 0.5658307210031348
+        },
+        {
+          "threshold": 0.15,
+          "accuracy": 0.6614420062695925
+        },
+        {
+          "threshold": 0.2,
+          "accuracy": 0.6724137931034483
+        },
+        {
+          "threshold": 0.25,
+          "accuracy": 0.670846394984326
+        },
+        {
+          "threshold": 0.3,
+          "accuracy": 0.664576802507837
+        },
+        {
+          "threshold": 0.35,
+          "accuracy": 0.664576802507837
+        },
+        {
+          "threshold": 0.4,
+          "accuracy": 0.6551724137931034
+        },
+        {
+          "threshold": 0.45,
+          "accuracy": 0.6551724137931034
+        },
+        {
+          "threshold": 0.5,
+          "accuracy": 0.6489028213166145
+        },
+        {
+          "threshold": 0.55,
+          "accuracy": 0.6489028213166145
+        },
+        {
+          "threshold": 0.6,
+          "accuracy": 0.6081504702194357
+        },
+        {
+          "threshold": 0.65,
+          "accuracy": 0.6018808777429467
+        },
+        {
+          "threshold": 0.7,
+          "accuracy": 0.6003134796238244
+        },
+        {
+          "threshold": 0.75,
+          "accuracy": 0.5705329153605015
+        },
+        {
+          "threshold": 0.8,
+          "accuracy": 0.5517241379310345
+        },
+        {
+          "threshold": 0.85,
+          "accuracy": 0.5391849529780565
+        },
+        {
+          "threshold": 0.9,
+          "accuracy": 0.5062695924764891
+        },
+        {
+          "threshold": 0.95,
+          "accuracy": 0.5
+        }
+      ],
+      "score_histogram": {
+        "0": [
+          0,
+          67,
+          208,
+          0,
+          11,
+          4,
+          10,
+          0,
+          0,
+          0,
+          0,
+          8,
+          1,
+          8,
+          0,
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "1": [
+          0,
+          25,
+          140,
+          0,
+          12,
+          8,
+          16,
+          0,
+          0,
+          4,
+          0,
+          38,
+          1,
+          26,
+          2,
+          13,
+          30,
+          0,
+          4,
+          0
+        ]
+      },
+      "historical_reference": {
+        "items": 638,
+        "acc": 0.6129,
+        "macro_f1": 0.5806,
+        "mcc": 0.2713,
+        "invalid": 0,
+        "n_valid": 638,
+        "len_matched": {
+          "n": 638,
+          "acc": 0.6129,
+          "macro_f1": 0.5806,
+          "mcc": 0.2713,
+          "invalid": 0
+        },
+        "per_category": {
+          "sentiment": 0.523,
+          "flipping": 0.6986,
+          "numerical": 0.5986,
+          "causal": 0.642
+        }
       }
     },
-    "comparison_retention": "Completed experiments retained as aggregate results only; alternative per-item outputs discarded."
+    "datasets": {
+      "heldout": {
+        "candidate": {
+          "items": 962,
+          "acc": 0.6861,
+          "macro_f1": 0.6806,
+          "mcc": 0.3856,
+          "invalid": 0,
+          "n_valid": 962,
+          "len_matched": {
+            "n": 962,
+            "acc": 0.6861,
+            "macro_f1": 0.6806,
+            "mcc": 0.3856,
+            "invalid": 0
+          },
+          "per_category": {
+            "numerical": 0.531,
+            "flipping": 0.7677,
+            "causal": 0.7946,
+            "sentiment": 0.6637
+          }
+        },
+        "reference": {
+          "items": 962,
+          "acc": 0.6476,
+          "macro_f1": 0.626,
+          "mcc": 0.3366,
+          "invalid": 0,
+          "n_valid": 962,
+          "len_matched": {
+            "n": 962,
+            "acc": 0.6476,
+            "macro_f1": 0.626,
+            "mcc": 0.3366,
+            "invalid": 0
+          },
+          "per_category": {
+            "numerical": 0.5426,
+            "flipping": 0.7717,
+            "causal": 0.7366,
+            "sentiment": 0.5398
+          }
+        },
+        "uncalibrated": {
+          "items": 962,
+          "acc": 0.6757,
+          "macro_f1": 0.6541,
+          "mcc": 0.4054,
+          "invalid": 0,
+          "n_valid": 962,
+          "len_matched": {
+            "n": 962,
+            "acc": 0.6757,
+            "macro_f1": 0.6541,
+            "mcc": 0.4054,
+            "invalid": 0
+          },
+          "per_category": {
+            "numerical": 0.5426,
+            "flipping": 0.752,
+            "causal": 0.808,
+            "sentiment": 0.6106
+          }
+        },
+        "gain": 0.038461538461538464,
+        "category_deltas": {
+          "numerical": -0.011599999999999944,
+          "flipping": -0.0040000000000000036,
+          "causal": 0.05799999999999994,
+          "sentiment": 0.12390000000000001
+        },
+        "tickers": 34,
+        "strong_pass": true,
+        "promotion_pass": false,
+        "ticker_bootstrap": {
+          "replicates": 5000,
+          "seed": 20261106,
+          "accuracy_95_ci": [
+            0.6605916763894291,
+            0.7268059859364757
+          ],
+          "gain_95_ci": [
+            0.009514088280284997,
+            0.08461538461538462
+          ]
+        },
+        "class_counts": {
+          "0": {
+            "items": 481,
+            "candidate_correct": 393,
+            "reference_correct": 427
+          },
+          "1": {
+            "items": 481,
+            "candidate_correct": 267,
+            "reference_correct": 196
+          }
+        },
+        "near_duplicate_sensitivity": {
+          "excluded_pairs": 1,
+          "criterion": "train-fitted unigram/bigram TF-IDF cosine >0.90",
+          "candidate": {
+            "items": 960,
+            "acc": 0.6854,
+            "macro_f1": 0.6799,
+            "mcc": 0.3843,
+            "invalid": 0,
+            "n_valid": 960,
+            "len_matched": {
+              "n": 960,
+              "acc": 0.6854,
+              "macro_f1": 0.6799,
+              "mcc": 0.3843,
+              "invalid": 0
+            },
+            "per_category": {
+              "numerical": 0.531,
+              "flipping": 0.7659,
+              "causal": 0.7946,
+              "sentiment": 0.6637
+            }
+          },
+          "reference": {
+            "items": 960,
+            "acc": 0.6469,
+            "macro_f1": 0.6252,
+            "mcc": 0.3351,
+            "invalid": 0,
+            "n_valid": 960,
+            "len_matched": {
+              "n": 960,
+              "acc": 0.6469,
+              "macro_f1": 0.6252,
+              "mcc": 0.3351,
+              "invalid": 0
+            },
+            "per_category": {
+              "numerical": 0.5426,
+              "flipping": 0.7698,
+              "causal": 0.7366,
+              "sentiment": 0.5398
+            }
+          }
+        }
+      },
+      "confirmation": {
+        "candidate": {
+          "items": 800,
+          "acc": 0.6825,
+          "macro_f1": 0.6766,
+          "mcc": 0.3791,
+          "invalid": 0,
+          "n_valid": 800,
+          "len_matched": {
+            "n": 800,
+            "acc": 0.6825,
+            "macro_f1": 0.6766,
+            "mcc": 0.3791,
+            "invalid": 0
+          },
+          "per_category": {
+            "sentiment": 0.64,
+            "numerical": 0.525,
+            "flipping": 0.765,
+            "causal": 0.8
+          }
+        },
+        "reference": {
+          "items": 800,
+          "acc": 0.6338,
+          "macro_f1": 0.608,
+          "mcc": 0.3115,
+          "invalid": 0,
+          "n_valid": 800,
+          "len_matched": {
+            "n": 800,
+            "acc": 0.6338,
+            "macro_f1": 0.608,
+            "mcc": 0.3115,
+            "invalid": 0
+          },
+          "per_category": {
+            "sentiment": 0.56,
+            "numerical": 0.52,
+            "flipping": 0.755,
+            "causal": 0.7
+          }
+        },
+        "uncalibrated": {
+          "items": 800,
+          "acc": 0.67,
+          "macro_f1": 0.648,
+          "mcc": 0.3926,
+          "invalid": 0,
+          "n_valid": 800,
+          "len_matched": {
+            "n": 800,
+            "acc": 0.67,
+            "macro_f1": 0.648,
+            "mcc": 0.3926,
+            "invalid": 0
+          },
+          "per_category": {
+            "sentiment": 0.625,
+            "numerical": 0.515,
+            "flipping": 0.77,
+            "causal": 0.77
+          }
+        },
+        "gain": 0.04875,
+        "category_deltas": {
+          "sentiment": 0.07999999999999996,
+          "numerical": 0.0050000000000000044,
+          "flipping": 0.010000000000000009,
+          "causal": 0.10000000000000009
+        },
+        "tickers": 62,
+        "strong_pass": true,
+        "promotion_pass": true,
+        "ticker_bootstrap": {
+          "replicates": 5000,
+          "seed": 20261106,
+          "accuracy_95_ci": [
+            0.661107305936073,
+            0.7057371968629151
+          ],
+          "gain_95_ci": [
+            0.022004621098595387,
+            0.07386516373411532
+          ]
+        },
+        "class_counts": {
+          "0": {
+            "items": 400,
+            "candidate_correct": 327,
+            "reference_correct": 356
+          },
+          "1": {
+            "items": 400,
+            "candidate_correct": 219,
+            "reference_correct": 151
+          }
+        }
+      }
+    },
+    "run_metadata": {
+      "semantic_heldout": {
+        "variant": "semantic_consistency",
+        "split": "heldout",
+        "threshold": 0.2,
+        "model": "deepseek-chat",
+        "requested_model": "deepseek-chat",
+        "reported_models": [
+          "deepseek-flash"
+        ],
+        "tag": "semantic_consistency",
+        "control": "paired",
+        "pairs": "D:\\Bertram Rowen\\texts\\code\\CS277\\proj\\CS277_proj\\data\\cmin-pairs\\pairs.jsonl",
+        "items": 962,
+        "elapsed_s": 552.9,
+        "acc": 0.6861,
+        "macro_f1": 0.6806,
+        "mcc": 0.3856,
+        "invalid": 0,
+        "n_valid": 962,
+        "len_matched": {
+          "n": 962,
+          "acc": 0.6861,
+          "macro_f1": 0.6806,
+          "mcc": 0.3856,
+          "invalid": 0
+        },
+        "per_category_acc": {
+          "numerical": 0.531,
+          "flipping": 0.7677,
+          "causal": 0.7946,
+          "sentiment": 0.6637
+        }
+      },
+      "reference_heldout": {
+        "variant": "zero_shot",
+        "split": "heldout",
+        "threshold": 0.5,
+        "model": "deepseek-chat",
+        "requested_model": "deepseek-chat",
+        "reported_models": [
+          "deepseek-flash"
+        ],
+        "tag": "zero_shot",
+        "control": "paired",
+        "pairs": "D:\\Bertram Rowen\\texts\\code\\CS277\\proj\\CS277_proj\\data\\cmin-pairs\\pairs.jsonl",
+        "items": 962,
+        "elapsed_s": 481.8,
+        "acc": 0.6476,
+        "macro_f1": 0.626,
+        "mcc": 0.3366,
+        "invalid": 0,
+        "n_valid": 962,
+        "len_matched": {
+          "n": 962,
+          "acc": 0.6476,
+          "macro_f1": 0.626,
+          "mcc": 0.3366,
+          "invalid": 0
+        },
+        "per_category_acc": {
+          "numerical": 0.5426,
+          "flipping": 0.7717,
+          "causal": 0.7366,
+          "sentiment": 0.5398
+        }
+      },
+      "semantic_confirmation": {
+        "variant": "semantic_consistency",
+        "split": "all",
+        "threshold": 0.2,
+        "model": "deepseek-chat",
+        "requested_model": "deepseek-chat",
+        "reported_models": [
+          "deepseek-flash"
+        ],
+        "tag": "semantic_consistency",
+        "control": "paired",
+        "pairs": "D:\\Bertram Rowen\\texts\\code\\CS277\\proj\\CS277_proj\\data\\cmin-pairs\\confirmation-261106.jsonl",
+        "items": 800,
+        "elapsed_s": 382.1,
+        "acc": 0.6825,
+        "macro_f1": 0.6766,
+        "mcc": 0.3791,
+        "invalid": 0,
+        "n_valid": 800,
+        "len_matched": {
+          "n": 800,
+          "acc": 0.6825,
+          "macro_f1": 0.6766,
+          "mcc": 0.3791,
+          "invalid": 0
+        },
+        "per_category_acc": {
+          "numerical": 0.525,
+          "sentiment": 0.64,
+          "flipping": 0.765,
+          "causal": 0.8
+        }
+      },
+      "reference_confirmation": {
+        "variant": "zero_shot",
+        "split": "all",
+        "threshold": 0.5,
+        "model": "deepseek-chat",
+        "requested_model": "deepseek-chat",
+        "reported_models": [
+          "deepseek-flash"
+        ],
+        "tag": "zero_shot",
+        "control": "paired",
+        "pairs": "D:\\Bertram Rowen\\texts\\code\\CS277\\proj\\CS277_proj\\data\\cmin-pairs\\confirmation-261106.jsonl",
+        "items": 800,
+        "elapsed_s": 256.4,
+        "acc": 0.6338,
+        "macro_f1": 0.608,
+        "mcc": 0.3115,
+        "invalid": 0,
+        "n_valid": 800,
+        "len_matched": {
+          "n": 800,
+          "acc": 0.6338,
+          "macro_f1": 0.608,
+          "mcc": 0.3115,
+          "invalid": 0
+        },
+        "per_category_acc": {
+          "numerical": 0.52,
+          "sentiment": 0.56,
+          "flipping": 0.755,
+          "causal": 0.7
+        }
+      }
+    },
+    "split_rule": "SHA-256(ticker) modulo 5 == 0 is development; other original tickers held out",
+    "confirmation_rule": "build_pairs_cmin.confirmation_pairs; 100 per category; maximum 5 per category/ticker; all original tickers/texts excluded; fixed hash ordering",
+    "historical_set_previously_inspected": true,
+    "no_test_tuning": true,
+    "no_ensemble": true
   },
   "sources": [
     {
-      "path": "D:\\Bertram Rowen\\texts\\code\\CS277\\proj\\CS277_proj\\output\\detection\\261106-direct-paragraph-classification\\summary.json",
-      "sha256": "6389dba2a8966a9eec473e8d304ea76d914805231354a944e47183e878181f23"
+      "path": "D:\\Bertram Rowen\\texts\\code\\CS277\\proj\\CS277_proj\\output\\detection\\261106-calibrated-semantic-detection\\summary.json",
+      "sha256": "8f0e1beeb62a8e3625909f6a97fcb43ad36dd5536153108ba0f5cf4771a6ab38"
     },
     {
-      "path": "D:\\Bertram Rowen\\texts\\code\\CS277\\proj\\CS277_proj\\output\\detection\\261106-direct-paragraph-classification\\predictions.jsonl",
-      "sha256": "ff534a1aab775db754f9e8a39ddcbd378a2b79fc1aee4c24730b9a8709ce59d0"
+      "path": "D:\\Bertram Rowen\\texts\\code\\CS277\\proj\\CS277_proj\\output\\detection\\261106-calibrated-semantic-detection\\predictions.jsonl",
+      "sha256": "ce9fcc7fd88a103cfc2ab7e3950f4ecdc58c8122602ca33fd8d81d50c668e6cb"
     },
     {
       "path": "D:\\Bertram Rowen\\texts\\code\\CS277\\proj\\CS277_proj\\data\\cmin-pairs\\pairs.jsonl",
       "sha256": "ea814312a8d844d4f6a327b63aed169e3ac431054cade3db1960f44b4c64c7c2"
+    },
+    {
+      "path": "D:\\Bertram Rowen\\texts\\code\\CS277\\proj\\CS277_proj\\data\\cmin-pairs\\confirmation-261106.jsonl",
+      "sha256": "0bca64a67a99053d705ed1ee1c10c7bc93e8a830856df649b6d3ce6d5cc823d2"
     }
   ]
 }

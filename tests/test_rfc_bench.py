@@ -39,6 +39,20 @@ class ClientTests(unittest.TestCase):
 
 
 class RunnerTests(unittest.TestCase):
+    def test_semantic_score_is_an_explicit_final_field(self):
+        self.assertEqual(evaluate_detection.parse_semantic_score('Evidence: 75% growth.\nSCORE: 60'), .6)
+        self.assertEqual(evaluate_detection.parse_semantic_score('Evidence: 75% growth. SCORE: 60'), .6)
+        for text in ('SCORE: 101', 'SCORE: -5', 'SCORE: 60 then 80', 'No score available'):
+            self.assertIsNone(evaluate_detection.parse_semantic_score(text))
+
+    def test_calibration_rejects_heldout_tickers(self):
+        items = [{'ticker': 'AMZN', 'label': 0}, {'ticker': 'AMZN', 'label': 1}]
+        threshold = evaluate_detection.calibrate_threshold(items, [.2, .4])
+        self.assertGreater(threshold, .2)
+        self.assertLessEqual(threshold, .4)
+        with self.assertRaisesRegex(ValueError, 'development tickers'):
+            evaluate_detection.calibrate_threshold([{'ticker': 'AAPL', 'label': 0}], [.2])
+
     def test_equivalent_is_a_verdict_not_an_incidental_word(self):
         for text, expected in [('EQUIVALENT', 0), ('B', 0), ('A', 1),
                                ('A has the same subject. VERDICT: A', 1),

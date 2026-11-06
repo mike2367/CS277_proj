@@ -16,7 +16,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]  # CS277_proj
 DATA = REPO / "data"
 RFC_DATA = DATA / "rfc-bench"                       # release CSVs, html cache, pairs
-RUNS = Path(os.environ.get("CS277_RUNS", REPO / "output" / "detection" / "261106-direct-paragraph-classification"))
+RUNS = Path(os.environ.get("CS277_RUNS", REPO / "output" / "detection" / "261106-calibrated-semantic-detection"))
 RESULTS = Path(
     os.environ.get("CS277_RESULTS", REPO.parent / "pre-26-11-10" / "member3")
 )

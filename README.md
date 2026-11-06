@@ -28,7 +28,7 @@ CS277_proj/
 │       └── paths.py                    # data / runs / results roots + .env loader
 ├── data/                               # gitignored
 │   └── rfc-bench/{release,cache}/, pairs.jsonl
-├── output/detection/261106-direct-paragraph-classification/ # latest results only
+├── output/detection/261106-calibrated-semantic-detection/ # latest results only
 ├── docs/
 │   ├── pipeline_design_26-11-06.md     # ACTIVE spec: RFC-BENCH Task 1
 │   ├── causal_lag_structure.md         # task framing for the archived design
@@ -41,7 +41,7 @@ CS277_proj/
 
 ## Paths and credentials
 
-`src/utils/paths.py` resolves `DATA`, `RFC_DATA`, `RUNS` (`output/detection/261106-direct-paragraph-classification`, override with `CS277_RUNS`) and the legacy paper-package `RESULTS` (`../pre-26-11-10/member3`, override with `CS277_RESULTS`). The current experiment deck is always generated in `docs/presentation/`. It also loads the gitignored `.env`, which supplies `DEEPSEEK_BASE_URL`, `DEEPSEEK_API_KEY` and `DEEPSEEK_MODEL`.
+`src/utils/paths.py` resolves `DATA`, `RFC_DATA`, `RUNS` (`output/detection/261106-calibrated-semantic-detection`, override with `CS277_RUNS`) and the legacy paper-package `RESULTS` (`../pre-26-11-10/member3`, override with `CS277_RESULTS`). The current experiment deck is always generated in `docs/presentation/`. It also loads the gitignored `.env`, which supplies `DEEPSEEK_BASE_URL`, `DEEPSEEK_API_KEY` and `DEEPSEEK_MODEL`.
 
 ## Running
 
@@ -50,7 +50,7 @@ CS277_proj/
 python src/tasks/rfc_bench/reconstruct_pairs.py --limit 1000
 
 # evaluate a prompt variant; print summary, then dispose of temporary outputs
-python src/tasks/rfc_bench/evaluate_detection.py --variant zero_shot --concurrency 4
+python src/tasks/rfc_bench/evaluate_detection.py --variant semantic_consistency --threshold 0.20 --concurrency 4
 
 # explore and recompute surface controls with inline figures
 jupyter lab src/tasks/rfc_bench/surface_analysis.ipynb
@@ -62,20 +62,22 @@ jupyter lab src/tasks/rfc_bench/detection_experiments.ipynb
 python -m src.tasks.rfc_bench.presentation
 ```
 
-## Current state
+## Final result — 6 November 2026
 
-Verified recovery, 2026-11-06:
+**The calibrated semantic detector exceeds the 65% strong-score target on both evaluations.** It examines direction, numerical constraints, intensity/grammar and causal relations, then applies a threshold of 0.20 fitted on 638 development items from seven tickers. It receives one paragraph, no original, no category label and no retrieval; it is development-calibrated rather than zero-shot.
 
-- Primary data: **800 accepted CMIN pairs**, 200 per category, 41 tickers, built by `rules-v1`. The 87 reconstructed RFC pairs are historical continuity only.
-- E1 on all 1,600 items: **0.6325** accuracy and length-matched accuracy, 0 invalid, macro-F1 0.6059, MCC 0.3102.
-- Matched 400-item ladder: E1 **0.6300**, E2 0.5850, E3 0.6000, E4 0.6050, E5 **0.6450**, E6 0.4975. All have 0 invalid. **No variant promoted**: E5 gains 0.0150, below 0.04, with mixed category direction.
-- Corrected surface controls fit vocabulary, IDF and scaling within each training fold, then pool out-of-fold predictions. On 1,600 items: lexical **0.6950**, style **0.5144**, combined **0.6800**. On the same 400-item ladder: lexical **0.6600**, style **0.5125**, combined **0.6275**. These are supervised diagnostics, not zero-shot comparisons. Earlier global-preprocessing/fold-mean figures are superseded.
-- E5 extension is **interrupted**: 1,362 saved / 1,600 planned, 238 missing, 1 invalid among saved, 680 complete pairs and 2 one-sided pairs. E5 **0.6458** versus E1 **0.6370** on the identical 1,361 valid saved items. This does not establish a stable effect or independent replication.
-- E6b is implemented and tested, but **unrun**. No new model calls were made during recovery.
-- The client now honors generator URL/model/key overrides. Earlier generator 401s may have resulted from misrouting; current generator availability is **unverified**. No credentials changed.
-- The member-3 paper summary remains a separate three-page deck with its script, shared facts and backup tables. Its numeric verifier reports 696 matches, 0 mismatches and 38 explicitly reviewed unsourced/derived mentions.
+| Frozen evaluation | Items | Concurrent original control | Calibrated detector | Gain |
+|---|---:|---:|---:|---:|
+| Historical held-out tickers | 962 | 64.76% | **68.61%** | +3.85 points |
+| Fresh confirmation: 62 unused tickers | 800 | 63.38% | **68.25%** | +4.875 points |
 
-The current presentation is `docs/presentation/RFC-BENCH_task1_deck.pptx` (12 slides), exported with Marp. The same folder contains its editable Marp Markdown (`.md`), PDF/HTML, speaker notes and `verified_results.json` with source hashes; PNG/SVG charts are under `imgs/`. Original and edited keywords are highlighted separately. Edit the Markdown to change the slides; the standard Marp PPTX contains rendered slides and presenter notes. `RESULTS_task1_pilot.md` is historical, not the current result.
+Both have zero invalid responses; all items are length-matched. The fresh confirmation also meets the stricter +4-point/all-category promotion rule. The historical held-out comparison does not: Numerical and Flipping decline slightly. The 95% paired ticker-bootstrap accuracy intervals are 66.06–72.68% and 66.11–70.57%, respectively; these describe this constructed corpus.
+
+The diagnosed issue was asymmetric detection: historical E1 accepted 89.25% of originals but caught only 37.25% of edits. Semantic checks improve the raw score; development-only threshold fitting reduces false negatives. The fresh test was constructed once after freezing the prompt/threshold, with unchanged rules and no score-based filtering. Both evaluations and the uncalibrated ablation remain in the report.
+
+Limits: isolated plausible numerical edits can remain unidentifiable, and rule-built edits lack independent expert validity review. This is not a published RFC-BENCH reproduction or evidence of broad factual reliability. Earlier six-prompt comparisons, surface controls and the interrupted E5 result remain aggregate context in the summary/notebooks; their raw trial folders are discarded.
+
+The current presentation is `docs/presentation/RFC-BENCH_task1_deck.pptx` (15 slides), exported with Marp. The same folder contains its editable Markdown, PDF/HTML, speaker notes and verified metrics. PNG/SVG assets live in `docs/presentation/imgs/`; original/edited keywords remain highlighted.
 
 ## Offline verification and presentation
 
@@ -100,18 +102,16 @@ npx @marp-team/marp-cli@4.5.1 docs/presentation/RFC-BENCH_task1_deck.md --html -
 
 ## Which result to use
 
-Open `output/detection/261106-direct-paragraph-classification/results.md` for the result and decision. Use `detection_experiments.ipynb` for its visual comparison. The retained research reference is **direct paragraph classification without examples (E1)**: 63.25% accuracy on 1,600 items. It meets the numerical minimum (60% overall, 58% length-matched) but misses the strong 65% bar. No tested alternative met the predefined promotion rule. This supports a limited experimental report, not a robust-detector or benchmark-reproduction claim; the rule-built edits still lack independent human validation.
+Open `output/detection/261106-calibrated-semantic-detection/results.md`. Use `detection_experiments.ipynb` for calibration, comparison, error and uncertainty plots.
 
-The dated folder contains only three files:
+The dated folder contains only:
 
-- `results.md`: readable result, full comparison and interpretation.
-- `summary.json`: the retained result's metrics and completed experiment aggregates.
-- `predictions.jsonl`: individual decisions from the retained method, for downstream analysis.
+- `results.md`: final findings, acceptance decisions and category trade-offs.
+- `summary.json`: frozen protocol, development aggregates, both test summaries and earlier comparison aggregates.
+- `predictions.jsonl`: final candidate decisions and concurrent original-control decisions, distinguished by `evaluation_set`.
 
-“Verify” and “Verify Thinking” are historical prompt-variant identifiers: list suspicious claims before classification, with or without extended reasoning. They were experiments, not unfinished agent verification. Their folders and per-item outputs are removed; their aggregate findings remain in the final comparison.
+The fresh confirmation input is `data/cmin-pairs/confirmation-261106.jsonl`; its deterministic constructor is `build_pairs_cmin.confirmation_pairs`. Existing data remain unchanged. Do not pool the two test sets into a replacement headline metric.
 
 ## Output retention
 
-Follow SI364's task/date/descriptive-result convention: `output/detection/YYMMDD-method-description/`. The current delivery date is 6 November 2026; its existing model predictions were generated on 5 November, not rerun during packaging. Keep only the selected delivery, never a `latest` alias or a directory per completed trial.
-
-Experiment execution stages work in the system temporary directory, prints its summary and disposes of per-item files. Use `--output-dir output/detection/YYMMDD-method-description` only when explicitly retaining a selected result. Keep exploratory numbers and figures in the executed notebook; do not export per-arm dumps. Remove superseded delivery folders when a replacement is selected. No audits, search downloads, scratch scripts, logs or QA renders survive completion; diagnostic handoffs require an explicit user request.
+Follow SI364's task/date/descriptive-result convention: `output/detection/YYMMDD-method-description/`. Keep only the selected final delivery. Experiment execution uses a system temporary directory and disposes of raw outputs by default; explicitly retain a selected delivery with `--output-dir`. Figures and exploration stay in notebooks. No timestamped trial folders, audits, search downloads, scratch scripts/logs or QA renders survive completion; diagnostic handoffs require an explicit user request.

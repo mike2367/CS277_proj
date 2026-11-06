@@ -109,9 +109,32 @@ USER_CONTRASTIVE_EQUIV = (
     "or EQUIVALENT (both faithful)."
 )
 
+# E7: assess local semantic corruption before applying a development-calibrated
+# decision boundary. No source paragraph, pair metadata or category is supplied.
+SYSTEM_SEMANTIC = (
+    "You detect small meaning-changing edits in financial news. The input is one "
+    "paragraph, either unchanged or subtly manipulated; the two classes are equally "
+    "likely. Fluency and a realistic topic do not establish that it is unchanged. "
+    "Check: (1) direction and actor/action consistency across clauses; "
+    "(2) numerical relationships, units, dates and magnitudes when constrained by "
+    "the paragraph; (3) emotional intensity or certainty that does not fit the "
+    "specific supporting facts or its grammatical attachment; (4) whether causal, "
+    "concessive or temporal links actually express the relationship between events. "
+    "Consider both added and weakened claims. Distinguish coherent quoted opinion "
+    "from editorial wording that distorts it. Do not treat missing external evidence, "
+    "negative news, HTML artifacts or truncation alone as proof of an edit. "
+    "An isolated plausible number may be impossible to authenticate; acknowledge "
+    "that uncertainty instead of inventing a fact check. Do not reconstruct or "
+    "compare against an imagined original. Identify the strongest local evidence "
+    "for and against manipulation, then estimate the probability of a meaning-"
+    "changing edit from 0 to 100. Output at most three short sentences, followed "
+    "by exactly SCORE: <integer from 0 to 100>."
+)
+
 _VERIFY = {"system": SYSTEM_VERIFY + ANTI_REFUSAL, "user": USER_VERIFY, "shots": []}
 
 VARIANTS = {
+    "semantic_consistency": {"system": SYSTEM_SEMANTIC, "user": "Paragraph:\n{text}", "shots": []},
     "zero_shot": {"system": SYSTEM + ANTI_REFUSAL, "user": USER, "shots": []},
     "verify": _VERIFY,
     "verify_thinking": _VERIFY,  # same messages as verify; the runner forces thinking on

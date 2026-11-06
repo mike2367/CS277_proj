@@ -19,17 +19,19 @@ evaluated paragraph (A) and the reconstruction (B) is the manipulated one.
 A -> label 1, B -> label 0. Any failed call or unparseable verdict is invalid.
 
 Usage:
+  python -m src.tasks.rfc_bench.evaluate_detection --variant semantic_consistency --threshold 0.20 --dry-run
   python -m src.tasks.rfc_bench.evaluate_detection --variant zero_shot --limit 4 --dry-run
   python -m src.tasks.rfc_bench.evaluate_detection --variant zero_shot --tag e1
   python -m src.tasks.rfc_bench.evaluate_detection --variant verify_thinking --tag e5
   python -m src.tasks.rfc_bench.evaluate_detection --variant zero_shot --control unpaired
   python -m src.tasks.rfc_bench.evaluate_detection --pairs data/rfc-bench/pairs.jsonl
-  python -m src.tasks.rfc_bench.evaluate_detection --score-only output/detection/261106-direct-paragraph-classification/predictions.jsonl
+  python -m src.tasks.rfc_bench.evaluate_detection --score-only output/detection/261106-calibrated-semantic-detection/predictions.jsonl
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -117,6 +119,29 @@ def parse_equiv(text: str) -> int | None:
     bare = re.fullmatch(r"(EQUIVALENT|[AB])[.!]?", cleaned, re.I)
     token = tagged[-1].upper() if tagged else (bare.group(1).upper() if bare else None)
     return (1 if token == "A" else 0) if token else None
+
+
+def development_ticker(ticker: str) -> bool:
+    """Frozen ticker split: SHA-256 modulo five equals zero is development."""
+    return int(hashlib.sha256(ticker.encode()).hexdigest(), 16) % 5 == 0
+
+
+def parse_semantic_score(text: str) -> float | None:
+    """Require the declared final score; do not interpret numbers in evidence."""
+    match = re.search(r"\bSCORE:\s*(100|[0-9]{1,2})\s*[.]?\s*$", text.strip(), re.I)
+    return int(match.group(1)) / 100 if match else None
+
+
+def calibrate_threshold(items: list[dict], probabilities: list[float | None]) -> float:
+    """Fit one operating point on development tickers only, with a fixed grid."""
+    if not items or any(not development_ticker(it['ticker']) for it in items):
+        raise ValueError('calibration accepts development tickers only')
+    valid = [(it['label'], p) for it, p in zip(items, probabilities) if p is not None]
+    if len(valid) != len(items):
+        raise ValueError('finish all development predictions before calibration')
+    thresholds = [n / 100 for n in range(5, 100, 5)]
+    return float(max(thresholds, key=lambda t: (
+        sum(int(p >= t) == y for y, p in valid), -abs(t - .5), t)))
 
 
 def read_pairs(pairs_path: Path) -> list[dict]:
@@ -252,6 +277,8 @@ def main() -> None:
     ap.add_argument("--pairs", type=Path, default=paths.DATA / "cmin-pairs" / "pairs.jsonl",
                     help="pair file; default is the CMIN set, pass "
                          "data/rfc-bench/pairs.jsonl for the 87-pair continuity set")
+    ap.add_argument("--split", choices=["all", "development", "heldout"], default="all")
+    ap.add_argument("--threshold", type=float, default=.5)
     ap.add_argument("--control", default="paired", choices=["paired", "unpaired"],
                     help="unpaired: rewrite i against the original of record "
                          "(i + n//2) %% n, i.e. no true counterpart")
@@ -267,6 +294,8 @@ def main() -> None:
     ap.add_argument("--score-only", type=Path, default=None,
                     help="score an existing predictions.jsonl instead of calling the model")
     args = ap.parse_args()
+    if not 0 < args.threshold < 1:
+        ap.error("threshold must be between zero and one")
     if args.concurrency < 1 or args.timeout < 1 or args.max_calls < 1:
         ap.error("concurrency, timeout and max-calls must be positive")
     if args.limit is not None and args.limit < 1:
@@ -290,6 +319,8 @@ def main() -> None:
                          f"(RFC continuity set: data/rfc-bench/pairs.jsonl)")
 
     items = load_items(args.pairs, args.limit, args.control)
+    if args.split != "all":
+        items = [it for it in items if development_ticker(it["ticker"]) == (args.split == "development")]
     if not items:
         raise SystemExit("aborting: no accepted pairs")
     two_call = args.variant in ("contrastive", "contrastive_equiv")
@@ -306,7 +337,7 @@ def main() -> None:
         for it in items:
             cats[it["category"]] = cats.get(it["category"], 0) + 1
         preview = {
-            "dry_run": True, "variant": args.variant, "tag": tag, "control": args.control,
+            "dry_run": True, "split": args.split, "threshold": args.threshold, "variant": args.variant, "tag": tag, "control": args.control,
             "pairs_file": str(args.pairs), "accepted_records": len(read_pairs(args.pairs)),
             "items": len(items), "len_matched_items": len(band),
             "per_category_items": cats,
@@ -333,7 +364,7 @@ def main() -> None:
     if thinking and args.reasoning != "default":
         print("note: verify_thinking forces thinking on; --reasoning ignored")
     reasoning = None if (thinking or args.reasoning == "default") else "none"
-    max_tokens = 16384 if thinking else (400 if args.variant == "verify" else 80)
+    max_tokens = 16384 if thinking else (400 if args.variant in ("verify", "semantic_consistency") else 80)
 
     def work(it: dict) -> tuple[dict, str, dict, dict, list[str]]:
         if args.variant in ("contrastive", "contrastive_equiv"):
@@ -378,7 +409,11 @@ def main() -> None:
                     it, text, usage, models = items[idx], "", {}, []
                     extra = {"error": str(exc)}
                 reported.update(m for m in models if m)
-                if args.variant == "contrastive":
+                if args.variant == "semantic_consistency":
+                    probability = parse_semantic_score(text)
+                    extra["manipulation_score"] = probability
+                    preds[idx] = int(probability >= args.threshold) if probability is not None else None
+                elif args.variant == "contrastive":
                     preds[idx] = parse_contrastive(text)
                 elif args.variant == "contrastive_equiv":
                     preds[idx] = parse_equiv(text)
@@ -393,7 +428,7 @@ def main() -> None:
                     print(f"  {done}/{len(items)} elapsed={time.time()-started:.0f}s")
 
         requested = llm_client.config()["model"]
-        summary = {"variant": args.variant, "model": requested,
+        summary = {"variant": args.variant, "split": args.split, "threshold": args.threshold, "model": requested,
                    "requested_model": requested, "reported_models": sorted(reported),
                    "tag": tag, "control": args.control, "pairs": str(args.pairs),
                    "items": len(items), "elapsed_s": round(time.time() - started, 1),

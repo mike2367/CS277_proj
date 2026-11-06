@@ -927,6 +927,36 @@ def generate_rules_pair(category: str, row: dict) -> dict:
     return {"id": rid, "category": category, "ok": True, "rec": rec}
 
 
+def confirmation_pairs(existing: list[dict], per_category: int = 100) -> list[dict]:
+    """One frozen transfer set: unused tickers/texts, unchanged edits, bounded ticker share."""
+    used_tickers = {p['ticker'] for p in existing}
+    used_text = {' '.join(p['original'].lower().split()) for p in existing}
+    corpus = [r for r in read_cmin() if r['ticker'] not in used_tickers
+              and ' '.join(r['original'].lower().split()) not in used_text]
+    corpus.sort(key=lambda r: hashlib.sha256(('confirmation-261106:' + r['hash']).encode()).hexdigest())
+    counts = Counter()
+    ticker_counts = Counter()
+    result = []
+    for row in corpus:
+        text_key = ' '.join(row['original'].lower().split())
+        if text_key in used_text:
+            continue
+        for category in sorted(CATEGORIES, key=lambda c: (counts[c], CATEGORIES.index(c))):
+            if counts[category] >= per_category or ticker_counts[(category, row['ticker'])] >= 5:
+                continue
+            record = generate_rules_pair(category, row)['rec']
+            if not record['accepted']:
+                continue
+            result.append(record)
+            counts[category] += 1
+            ticker_counts[(category, row['ticker'])] += 1
+            used_text.add(text_key)
+            break
+        if all(counts[c] == per_category for c in CATEGORIES):
+            return result
+    raise ValueError(f'insufficient unused corpus coverage: {dict(counts)}')
+
+
 def load_progress(path: Path) -> tuple[set[str], dict[str, int], set[str], int]:
     """Read an existing output file: ids seen, accepted per category, row prefixes."""
     done: set[str] = set()
