@@ -87,7 +87,7 @@ addresses a gap (G1–G7) from `docs/causal_lag_structure.md`.
 # Appendix — Lag Measurement Methodology Reference
 
 Method specification for constructing and validating **event→price-reaction lags (trading days)**,
-supporting `docs/pipeline_design_26-10-09.md` Stage 2. Every formula below was verified against a
+supporting `docs/archive/pipeline_design_causal_lag_26-10-09.md` Stage 2. Every formula below was verified against a
 primary source; provenance is marked **[V-TEX]** (arXiv LaTeX source — authoritative), **[V-PAGE]** /
 **[V-HTML]** (fetched page), **[UNVERIFIED]** (flagged, not invented). Full texts are cached in
 `ref/lit_cache/` (LaTeX under `ref/lit_cache/tex/<id>/`) so every formula can be re-checked.

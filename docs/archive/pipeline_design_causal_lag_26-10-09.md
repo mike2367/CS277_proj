@@ -1,6 +1,6 @@
 # Pipeline Design — Event→Stock Time-Lag Prediction
 
-**Document ID:** `pipeline_design_26-10-09` · **Date:** 2026-10-09 · **Status:** design spec (planning)
+**Document ID:** `pipeline_design_causal_lag_26-10-09` · **Date:** 2026-10-09 · **Status:** archived design record (superseded; retained for the event→lag task)
 **Foundation:** CausalStock (NeurIPS 2024) · in-repo `CausalLagstock` · CMIN-US
 **Context:** task framing in `docs/causal_lag_structure.md` §0; dataset selection in `ref/data.md` §6; stage checklist in `docs/todo_stages_26-10-09.md`.
 

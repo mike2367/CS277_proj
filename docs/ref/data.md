@@ -49,7 +49,7 @@ Stage 3 prediction, or Verification).
 
 ## 6. Core Dataset Selection (for the lag-prediction project)
 
-Candidate selection for **`docs/pipeline_design_26-10-09.md`**, whose target is the event→stock
+Candidate selection for **`docs/archive/pipeline_design_causal_lag_26-10-09.md`**, whose target is the event→stock
 lag. A corpus qualifies only if it has (1) timestamps fine enough to anchor an event to a
 trading session, (2) aligned daily prices, (3) enough events per stock, (4) redistributable
 terms. No candidate satisfies all four; we therefore use two datasets for complementary roles.

@@ -22,7 +22,7 @@ where $x_i$ is a grounded event record (§1) and $u$ is a stock. Both sides are 
 objects — events carry a type $c_i\in\{1..K\}$, stocks carry a sector/exposure profile —
 hence the "classification on both events and stocks" framing: those classifier outputs are
 the **conditioning** variables, and the lag is the **regressed/classified target**. The
-staged construction is specified in `docs/pipeline_design_26-10-09.md`.
+staged construction is specified in `docs/archive/pipeline_design_causal_lag_26-10-09.md`.
 
 ### 0.1 No ground-truth lag label exists
 
@@ -65,7 +65,7 @@ Two are already self-documented as gaps, and both corrupt a lag target:
   weights (`src/phase3/build_dataset.py::select_horizon_labels`), so $T$ **influences its own
   evaluation target**. For a project whose *output* is the lag, G5 is not a caveat — it is
   fatal. The fix (nested design; fixed non-graph horizon rule in the outer segment) is in
-  `docs/pipeline_design_26-10-09.md` Stage 4.
+  `docs/archive/pipeline_design_causal_lag_26-10-09.md` Stage 4.
 
 ### 0.4 Event timing drives the design
 

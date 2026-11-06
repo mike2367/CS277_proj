@@ -1,7 +1,7 @@
 # Stage To-Do List — Event→Stock Time-Lag Prediction
 
 **Document ID:** `todo_stages_26-10-09` · **Date:** 2026-10-09 · **Status:** planning checklist
-**Pipeline:** `docs/pipeline_design_26-10-09.md` · **Task framing:** `docs/causal_lag_structure.md` §0 · **Data:** `ref/data.md` §6
+**Pipeline:** `docs/archive/pipeline_design_causal_lag_26-10-09.md` · **Task framing:** `docs/causal_lag_structure.md` §0 · **Data:** `ref/data.md` §6
 
 Legend: `[x]` done · `[ ]` open · **(depends on: …)** explicit dependency.
 
