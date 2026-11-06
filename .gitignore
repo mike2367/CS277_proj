@@ -1,0 +1,24 @@
+# data
+data/
+
+# experiment output and credentials
+output/
+.env
+
+# private working documents (issues / todo / run prompts)
+docs/issues_*
+docs/todo_*
+doc/issues_*
+doc/todo_*
+doc/prompts/
+
+# supervisor run records
+.michael_d/
+
+# python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# editor / os
+.DS_Store
