@@ -59,7 +59,7 @@ def chat(
     model/base/key override the default DEEPSEEK_* configuration, so a second
     model family can generate data that the default model later evaluates.
     """
-    cfg = config()
+    cfg = config() if not all((base, key, model)) else {}
     base = (base or cfg["base"]).rstrip("/")
     key = key or cfg["key"]
     model = model or cfg["model"]
@@ -78,7 +78,7 @@ def chat(
     for attempt in range(retries):
         started = time.time()
         req = urllib.request.Request(
-            f"{cfg['base']}/chat/completions", data=payload, headers=headers
+            f"{base}/chat/completions", data=payload, headers=headers
         )
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -87,14 +87,16 @@ def chat(
             return {
                 "text": (choice.get("content") or "").strip(),
                 "usage": body.get("usage", {}),
-                "model": body.get("model", cfg["model"]),
+                "model": body.get("model", model),
                 "elapsed": round(time.time() - started, 2),
             }
         except urllib.error.HTTPError as exc:
-            last = f"HTTP {exc.code}: {exc.read()[:300].decode('utf-8', 'replace')}"
-            if exc.code in (400, 401, 403, 404):
+            detail = exc.read().decode('utf-8', 'replace').replace(key, '[redacted]')
+            last = f"HTTP {exc.code}: {detail[:300]}"
+            if exc.code in (400, 401, 402, 403, 404):
                 raise ChatError(last) from exc
         except Exception as exc:  # network, timeout, malformed json
             last = f"{type(exc).__name__}: {exc}"
-        time.sleep(min(2 ** attempt, 20))
+        if attempt + 1 < retries:
+            time.sleep(min(2 ** attempt, 20))
     raise ChatError(f"retries exhausted: {last}")

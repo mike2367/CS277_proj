@@ -16,16 +16,19 @@ CS277_proj/
 │   │   └── rfc_bench/                  # RFC-BENCH Task 1 work
 │   │       ├── llm_client.py           # OpenAI-compatible client (env-configured)
 │   │       ├── prompts.py              # pre-registered prompt variants E1..E6
-│   │       ├── run_task1.py            # batch runner + metrics
+│   │       ├── detection_experiments.ipynb  # LLM results, category plots, dry-run configuration
+│   │       ├── evaluate_detection.py       # batch execution, parser and metrics
 │   │       ├── reconstruct_pairs.py    # rebuild originals from released URLs
-│   │       ├── task1_probe.py           # lexical/style ceiling probe
+│   │       ├── surface_analysis.ipynb      # surface controls with executed tables and charts
+│   │       ├── surface_baselines.py        # reusable estimators called by the notebook
+│   │       ├── presentation.py             # verified Marp source and chart generator
 │   │       ├── release_probe.py         # category signal in the release alone
 │   │       └── figures.py               # paper-figure renderer for a deliverable
 │   └── utils/
 │       └── paths.py                    # data / runs / results roots + .env loader
 ├── data/                               # gitignored
 │   └── rfc-bench/{release,cache}/, pairs.jsonl
-├── output/rfc_bench/<stamp>-<variant>/ # gitignored run artefacts
+├── output/detection/261106-direct-paragraph-classification/ # latest results only
 ├── docs/
 │   ├── pipeline_design_26-11-06.md     # ACTIVE spec: RFC-BENCH Task 1
 │   ├── causal_lag_structure.md         # task framing for the archived design
@@ -38,7 +41,7 @@ CS277_proj/
 
 ## Paths and credentials
 
-`src/utils/paths.py` resolves `DATA`, `RFC_DATA`, `RUNS` (`output/rfc_bench`, override with `CS277_RUNS`) and `RESULTS` (`../pre-26-11-10/member3`, override with `CS277_RESULTS`). It also loads the gitignored `.env`, which supplies `DEEPSEEK_BASE_URL`, `DEEPSEEK_API_KEY` and `DEEPSEEK_MODEL`.
+`src/utils/paths.py` resolves `DATA`, `RFC_DATA`, `RUNS` (`output/detection/261106-direct-paragraph-classification`, override with `CS277_RUNS`) and `RESULTS` (`../pre-26-11-10/member3`, override with `CS277_RESULTS`). It also loads the gitignored `.env`, which supplies `DEEPSEEK_BASE_URL`, `DEEPSEEK_API_KEY` and `DEEPSEEK_MODEL`.
 
 ## Running
 
@@ -46,11 +49,14 @@ CS277_proj/
 # rebuild pairs from the released URLs (network; cached HTML is reused)
 python src/tasks/rfc_bench/reconstruct_pairs.py --limit 1000
 
-# one prompt variant over the pairs (writes output/rfc_bench/<stamp>-<variant>/)
-python src/tasks/rfc_bench/run_task1.py --variant zero_shot --concurrency 4
+# evaluate a prompt variant; print summary, then dispose of temporary outputs
+python src/tasks/rfc_bench/evaluate_detection.py --variant zero_shot --concurrency 4
 
-# lexical ceiling probe with length-matched control
-python src/tasks/rfc_bench/task1_probe.py
+# explore and recompute surface controls with inline figures
+jupyter lab src/tasks/rfc_bench/surface_analysis.ipynb
+
+# inspect saved LLM experiments and configure the evaluator (dry-run by default)
+jupyter lab src/tasks/rfc_bench/detection_experiments.ipynb
 
 # figures for the course presentation (writes to ../pre-26-11-10/member3/figures)
 python src/tasks/rfc_bench/figures.py
@@ -58,12 +64,54 @@ python src/tasks/rfc_bench/figures.py
 
 ## Current state
 
-- Two pair sets: the 87 reconstructed RFC pairs (continuity only) and the primary **800 accepted CMIN pairs**, 200 per category, 41 tickers, built by the deterministic `rules-v1` generator.
-- E1 `zero_shot` on all 1,600 CMIN items: **0.6325** all-item and length-matched, 0 invalid, macro-F1 0.6059, MCC 0.3102.
-- Matched 200-pair ladder (400 items): E1 **0.6300**, E2 0.5850, E3 0.6000, E4 0.6050, E5 **0.6450** (inconclusive), E6 0.4975. **No variant is promoted** (none reaches +0.04; E5's +0.0150 is inside noise).
-- E5 extended replication on the funded transport: **0.6458** length-matched at 1,362/1,600 items (682/800 pairs, invalid 1 = 0.07 %). Stable +0.016 over E1 but still under +0.04 with mixed per-category direction — not promoted.
-- E6b `contrastive_equiv` (detail-preserving rewrite + explicit EQUIVALENT verdict) is pre-registered (D-02 in the issues register) and implemented in `prompts.py`/`run_task1.py`; not yet run.
-- Surface controls on the same items: lexical TF-IDF **0.6734** all-item / 0.6725 length-matched, style 0.5134, lexical + style 0.6350. The LLM does not beat a surface classifier.
-- Transport: the vendor host was unresponsive; the evaluator runs on `https://api.deepseek.com` as `deepseek-chat` (reported model `deepseek-flash`, DeepSeek-V4.1-Flash). Thinking requires the `deepseek-reasoner` alias and a 16,384-token budget.
-- Member-3 package closed: deck 3 pages (130,263 B, with the page-8 "diagnostic contrast, not a same-task improvement" caption), script file present, verifier `MATCH 696 · MISMATCH 0 · UNSOURCED 38 · exit 0`.
-- Active plan: `docs/pipeline_design_26-11-06.md`. Details in `../pre-26-11-10/member3/RESULTS_task1_pilot.md`.
+Verified recovery, 2026-11-06:
+
+- Primary data: **800 accepted CMIN pairs**, 200 per category, 41 tickers, built by `rules-v1`. The 87 reconstructed RFC pairs are historical continuity only.
+- E1 on all 1,600 items: **0.6325** accuracy and length-matched accuracy, 0 invalid, macro-F1 0.6059, MCC 0.3102.
+- Matched 400-item ladder: E1 **0.6300**, E2 0.5850, E3 0.6000, E4 0.6050, E5 **0.6450**, E6 0.4975. All have 0 invalid. **No variant promoted**: E5 gains 0.0150, below 0.04, with mixed category direction.
+- Corrected surface controls fit vocabulary, IDF and scaling within each training fold, then pool out-of-fold predictions. On 1,600 items: lexical **0.6950**, style **0.5144**, combined **0.6800**. On the same 400-item ladder: lexical **0.6600**, style **0.5125**, combined **0.6275**. These are supervised diagnostics, not zero-shot comparisons. Earlier global-preprocessing/fold-mean figures are superseded.
+- E5 extension is **interrupted**: 1,362 saved / 1,600 planned, 238 missing, 1 invalid among saved, 680 complete pairs and 2 one-sided pairs. E5 **0.6458** versus E1 **0.6370** on the identical 1,361 valid saved items. This does not establish a stable effect or independent replication.
+- E6b is implemented and tested, but **unrun**. No new model calls were made during recovery.
+- The client now honors generator URL/model/key overrides. Earlier generator 401s may have resulted from misrouting; current generator availability is **unverified**. No credentials changed.
+- The member-3 paper summary remains a separate three-page deck with its script, shared facts and backup tables. Its numeric verifier reports 696 matches, 0 mismatches and 38 explicitly reviewed unsourced/derived mentions.
+
+The current presentation is `../pre-26-11-10/member3/results/task1/RFC-BENCH_task1_deck.pptx` (12 slides), exported with Marp. The same folder contains its editable Marp Markdown (`.md`), PDF/HTML, speaker notes, PNG/SVG charts and `verified_results.json` with source hashes. Original and edited keywords are highlighted separately. Edit the Markdown to change the slides; the standard Marp PPTX contains rendered slides and presenter notes. `RESULTS_task1_pilot.md` is historical, not the current result.
+
+## Offline verification and presentation
+
+Use Python with NumPy, pandas, SciPy, scikit-learn, matplotlib and Jupyter. The verified local interpreter is `C:\Users\fer20\anaconda3\python.exe` (scikit-learn 1.4.2). Both notebooks include executed outputs. Surface analysis recomputes full and matched-subset baselines; detection experiments validate saved results and preview the two-call protocol.
+
+```bash
+python -m unittest discover -s tests -v
+jupyter lab src/tasks/rfc_bench/surface_analysis.ipynb
+jupyter lab src/tasks/rfc_bench/detection_experiments.ipynb
+python -m src.tasks.rfc_bench.presentation
+python -m src.tasks.rfc_bench.verify_paper_numbers
+```
+
+The notebooks default to offline work. `surface_baselines.py` contains shared testable functions, not a separate command-line experiment. Its notebook keeps derived results and figures inline. `evaluate_detection.py` is the clearly named batch entry point; its notebook keeps `RUN_MODEL = False` by default. Failed calls remain invalid JSONL rows so rescoring preserves their denominator.
+
+The presentation builder checks item identities and generates the Marp Markdown, charts, notes and evidence manifest. Export from this repository with Marp CLI (Node.js and Edge/Chrome required):
+
+```bash
+npx @marp-team/marp-cli@4.5.1 ../pre-26-11-10/member3/results/task1/RFC-BENCH_task1_deck.md --html --allow-local-files --pptx
+npx @marp-team/marp-cli@4.5.1 ../pre-26-11-10/member3/results/task1/RFC-BENCH_task1_deck.md --html --allow-local-files --pdf
+```
+
+## Which result to use
+
+Open `output/detection/261106-direct-paragraph-classification/results.md` for the result and decision. Use `detection_experiments.ipynb` for its visual comparison. The retained method is **direct paragraph classification without examples (E1)**: 63.25% accuracy on 1,600 items. No tested alternative met the predefined promotion rule.
+
+The dated folder contains only three files:
+
+- `results.md`: readable result, full comparison and interpretation.
+- `summary.json`: the retained result's metrics and completed experiment aggregates.
+- `predictions.jsonl`: individual decisions from the retained method, for downstream analysis.
+
+“Verify” and “Verify Thinking” are historical prompt-variant identifiers: list suspicious claims before classification, with or without extended reasoning. They were experiments, not unfinished agent verification. Their folders and per-item outputs are removed; their aggregate findings remain in the final comparison.
+
+## Output retention
+
+Follow SI364's task/date/descriptive-result convention: `output/detection/YYMMDD-method-description/`. The current delivery date is 6 November 2026; its existing model predictions were generated on 5 November, not rerun during packaging. Keep only the selected delivery, never a `latest` alias or a directory per completed trial.
+
+Experiment execution stages work in the system temporary directory, prints its summary and disposes of per-item files. Use `--output-dir output/detection/YYMMDD-method-description` only when explicitly retaining a selected result. Keep exploratory numbers and figures in the executed notebook; do not export per-arm dumps. Remove superseded delivery folders when a replacement is selected. No audits, search downloads, scratch scripts, logs or QA renders survive completion; diagnostic handoffs require an explicit user request.

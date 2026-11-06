@@ -2,9 +2,9 @@
 
 Each pair yields two items: the original paragraph (label 0) and the released
 rewrite (label 1). By default the CMIN pair file is used and only ``accepted``
-records are kept, de-duplicated by ``id``. Outputs a prediction file and a
-metric summary under ``output/rfc_bench/<stamp>-<tag>/`` (``tag`` defaults to
-the variant name).
+records are kept, de-duplicated by ``id``. Prints the metric summary and discards temporary per-item output by default.
+Use ``--output-dir`` only for a result explicitly selected for delivery, under
+``output/detection/YYMMDD-descriptive-method/``.
 
 Summary keys: ``acc``, ``macro_f1``, ``mcc``, ``invalid``, ``n_valid`` over all
 items, plus ``per_category_acc``, plus ``len_matched`` - the decision metric in
@@ -19,12 +19,12 @@ evaluated paragraph (A) and the reconstruction (B) is the manipulated one.
 A -> label 1, B -> label 0. Any failed call or unparseable verdict is invalid.
 
 Usage:
-  python -m src.tasks.rfc_bench.run_task1 --variant zero_shot --limit 4 --dry-run
-  python -m src.tasks.rfc_bench.run_task1 --variant zero_shot --tag e1
-  python -m src.tasks.rfc_bench.run_task1 --variant verify_thinking --tag e5
-  python -m src.tasks.rfc_bench.run_task1 --variant zero_shot --control unpaired
-  python -m src.tasks.rfc_bench.run_task1 --pairs data/rfc-bench/pairs.jsonl
-  python -m src.tasks.rfc_bench.run_task1 --score-only output/rfc_bench/<run>/predictions.jsonl
+  python -m src.tasks.rfc_bench.evaluate_detection --variant zero_shot --limit 4 --dry-run
+  python -m src.tasks.rfc_bench.evaluate_detection --variant zero_shot --tag e1
+  python -m src.tasks.rfc_bench.evaluate_detection --variant verify_thinking --tag e5
+  python -m src.tasks.rfc_bench.evaluate_detection --variant zero_shot --control unpaired
+  python -m src.tasks.rfc_bench.evaluate_detection --pairs data/rfc-bench/pairs.jsonl
+  python -m src.tasks.rfc_bench.evaluate_detection --score-only output/detection/261106-direct-paragraph-classification/predictions.jsonl
 """
 
 from __future__ import annotations
@@ -35,7 +35,8 @@ import re
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone
+from tempfile import TemporaryDirectory
+from shutil import copyfile
 from pathlib import Path
 
 import numpy as np
@@ -107,12 +108,15 @@ def parse_contrastive(text: str) -> int | None:
 def parse_equiv(text: str) -> int | None:
     """E6b verdict: A manipulated -> 1, B manipulated -> 0, EQUIVALENT (both faithful) -> 0.
 
-    The equivalence token is checked first, since an EQUIVALENT reply often names both
-    A and B in its explanation. Otherwise the A/B logic of ``parse_contrastive`` applies.
+    Accept the requested token or an explicit final verdict. Incidental words
+    such as "same" or "not equivalent" in an explanation are not verdicts.
     """
-    if EQUIVALENT.search(text):
-        return 0
-    return parse_contrastive(text)
+    cleaned = text.strip().replace('**', '').replace('`', '')
+    tagged = re.findall(r"\b(?:ANSWER|CHOICE|VERDICT)\s*:\s*(EQUIVALENT|[AB])\b",
+                        cleaned, re.I)
+    bare = re.fullmatch(r"(EQUIVALENT|[AB])[.!]?", cleaned, re.I)
+    token = tagged[-1].upper() if tagged else (bare.group(1).upper() if bare else None)
+    return (1 if token == "A" else 0) if token else None
 
 
 def read_pairs(pairs_path: Path) -> list[dict]:
@@ -251,7 +255,9 @@ def main() -> None:
     ap.add_argument("--control", default="paired", choices=["paired", "unpaired"],
                     help="unpaired: rewrite i against the original of record "
                          "(i + n//2) %% n, i.e. no true counterpart")
-    ap.add_argument("--tag", default=None, help="run directory suffix (default: variant)")
+    ap.add_argument("--tag", default=None, help="experiment label in the summary (default: variant)")
+    ap.add_argument("--output-dir", type=Path, default=None,
+                    help="explicit dated delivery directory; omitted means no retained files")
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--concurrency", type=int, default=4)
     ap.add_argument("--reasoning", default="none", choices=["none", "default"])
@@ -261,7 +267,13 @@ def main() -> None:
     ap.add_argument("--score-only", type=Path, default=None,
                     help="score an existing predictions.jsonl instead of calling the model")
     args = ap.parse_args()
-    tag = args.tag or args.variant
+    if args.concurrency < 1 or args.timeout < 1 or args.max_calls < 1:
+        ap.error("concurrency, timeout and max-calls must be positive")
+    if args.limit is not None and args.limit < 1:
+        ap.error("limit must be positive")
+    tag = args.tag or (args.variant if args.control == "paired" else f"{args.variant}-unpaired")
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", tag):
+        ap.error("tag must contain only letters, numbers, underscores or hyphens")
 
     if args.score_only:
         rows = [json.loads(l) for l in args.score_only.read_text("utf-8").splitlines() if l.strip()]
@@ -278,6 +290,8 @@ def main() -> None:
                          f"(RFC continuity set: data/rfc-bench/pairs.jsonl)")
 
     items = load_items(args.pairs, args.limit, args.control)
+    if not items:
+        raise SystemExit("aborting: no accepted pairs")
     two_call = args.variant in ("contrastive", "contrastive_equiv")
     calls_per_item = 2 if two_call else 1
     if len(items) * calls_per_item > args.max_calls:
@@ -302,13 +316,18 @@ def main() -> None:
                          if items else [],
             "sample": items[0] if items else None,
         }
+        if two_call:
+            compare = (prompts.build_equiv_contrastive_messages
+                       if args.variant == "contrastive_equiv"
+                       else prompts.build_contrastive_messages)
+            preview["messages"] = prompts.build_messages(args.variant, items[0]["text"])
+            preview["comparison_messages"] = compare(items[0]["text"], "<reconstruction>")
+        preview["planned_calls"] = len(items) * calls_per_item
         print(json.dumps(preview, indent=2, ensure_ascii=False))
         return
 
-    stamp = datetime.now(timezone.utc).strftime("%y%m%d-%H%M%S")
-    outdir = paths.RUNS / f"{stamp}-{tag}"
-    outdir.mkdir(parents=True, exist_ok=True)
-    print(f"variant={args.variant} control={args.control} items={len(items)} out={outdir}")
+    destination = args.output_dir
+    print(f"variant={args.variant} control={args.control} items={len(items)} out={destination or 'temporary; discarded after summary'}")
 
     thinking = args.variant == "verify_thinking"
     if thinking and args.reasoning != "default":
@@ -341,42 +360,51 @@ def main() -> None:
         )
         return it, res["text"], res.get("usage", {}), {}, [res.get("model")]
 
-    preds: list[int | None] = [None] * len(items)
-    reported: set[str] = set()
-    started = time.time()
-    done = 0
-    with ThreadPoolExecutor(max_workers=args.concurrency) as ex:
-        futures = {ex.submit(work, it): i for i, it in enumerate(items)}
-        for fut in as_completed(futures):
-            idx = futures[fut]
-            try:
-                it, text, usage, extra, models = fut.result()
-            except llm_client.ChatError as exc:
-                print(f"  call failed {idx}: {exc}")
-                continue
-            reported.update(m for m in models if m)
-            if args.variant == "contrastive":
-                preds[idx] = parse_contrastive(text)
-            elif args.variant == "contrastive_equiv":
-                preds[idx] = parse_equiv(text)
-            else:
-                preds[idx] = parse_label(text)
-            with (outdir / "predictions.jsonl").open("a", encoding="utf-8") as fh:
-                fh.write(json.dumps({**it, **extra, "raw": text, "pred": preds[idx],
-                                     "usage": usage}, ensure_ascii=False) + "\n")
-            done += 1
-            if done % 25 == 0:
-                print(f"  {done}/{len(items)} elapsed={time.time()-started:.0f}s")
+    # Experiments leave no files unless a retained delivery was explicitly requested.
+    with TemporaryDirectory(prefix="cs277-evaluation-") as temp:
+        outdir = Path(temp)
+        preds: list[int | None] = [None] * len(items)
+        reported: set[str] = set()
+        started = time.time()
+        done = 0
+        with ThreadPoolExecutor(max_workers=args.concurrency) as ex:
+            futures = {ex.submit(work, it): i for i, it in enumerate(items)}
+            for fut in as_completed(futures):
+                idx = futures[fut]
+                try:
+                    it, text, usage, extra, models = fut.result()
+                except llm_client.ChatError as exc:
+                    print(f"  call failed {idx}: {exc}")
+                    it, text, usage, models = items[idx], "", {}, []
+                    extra = {"error": str(exc)}
+                reported.update(m for m in models if m)
+                if args.variant == "contrastive":
+                    preds[idx] = parse_contrastive(text)
+                elif args.variant == "contrastive_equiv":
+                    preds[idx] = parse_equiv(text)
+                else:
+                    preds[idx] = parse_label(text)
+                with (outdir / "predictions.jsonl").open("a", encoding="utf-8") as fh:
+                    fh.write(json.dumps({**it, **extra, "raw": text, "pred": preds[idx],
+                                         "usage": usage, "requested_model": llm_client.config()["model"],
+                                         "reported_models": models}, ensure_ascii=False) + "\n")
+                done += 1
+                if done % 25 == 0:
+                    print(f"  {done}/{len(items)} elapsed={time.time()-started:.0f}s")
 
-    requested = llm_client.config()["model"]
-    summary = {"variant": args.variant, "model": requested,
-               "requested_model": requested, "reported_models": sorted(reported),
-               "tag": tag, "control": args.control, "pairs": str(args.pairs),
-               "items": len(items), "elapsed_s": round(time.time() - started, 1),
-               **score(items, preds)}
-    summary["per_category_acc"] = by_category(items, preds)
-    (outdir / "summary.json").write_text(json.dumps(summary, indent=2), "utf-8")
-    print(json.dumps(summary, indent=2))
+        requested = llm_client.config()["model"]
+        summary = {"variant": args.variant, "model": requested,
+                   "requested_model": requested, "reported_models": sorted(reported),
+                   "tag": tag, "control": args.control, "pairs": str(args.pairs),
+                   "items": len(items), "elapsed_s": round(time.time() - started, 1),
+                   **score(items, preds)}
+        summary["per_category_acc"] = by_category(items, preds)
+        (outdir / "summary.json").write_text(json.dumps(summary, indent=2), "utf-8")
+        if destination is not None:
+            destination.mkdir(parents=True, exist_ok=True)
+            for filename in ("predictions.jsonl", "summary.json"):
+                copyfile(outdir / filename, destination / filename)
+        print(json.dumps(summary, indent=2))
 
 
 if __name__ == "__main__":
