@@ -2,7 +2,7 @@
 
 Code lives in CS277_proj. Two artefact roots exist:
 
-  * ``RUNS``    - experiment output (gitignored), one stamped directory per run
+  * ``RUNS``    - dated retained detection result (gitignored)
   * ``RESULTS`` - presentation results for a course task, outside this repository
 
 Override either with ``CS277_RUNS`` / ``CS277_RESULTS``.
@@ -16,7 +16,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]  # CS277_proj
 DATA = REPO / "data"
 RFC_DATA = DATA / "rfc-bench"                       # release CSVs, html cache, pairs
-RUNS = Path(os.environ.get("CS277_RUNS", REPO / "output" / "rfc_bench"))
+RUNS = Path(os.environ.get("CS277_RUNS", REPO / "output" / "detection" / "261106-direct-paragraph-classification"))
 RESULTS = Path(
     os.environ.get("CS277_RESULTS", REPO.parent / "pre-26-11-10" / "member3")
 )

@@ -5,7 +5,7 @@ public release. These are reconstructions written to the paper's task
 description: one paragraph in, one binary label out. Register any prompt as a
 variant name so results stay comparable across runs. ``verify_thinking`` reuses
 the ``verify`` messages (the runner enables thinking); ``contrastive`` is the
-two-call E6 protocol implemented in ``run_task1.py``.
+two-call E6 protocol implemented in ``evaluate_detection.py``.
 """
 
 from __future__ import annotations
@@ -59,7 +59,7 @@ FEWSHOT = [
 
 # E6 contrastive: call 1 rewrites the paragraph into a faithful account, call 2
 # asks which of (A) the evaluated paragraph and (B) that reconstruction is the
-# manipulated one. A -> label 1, B -> label 0 (see run_task1.parse_contrastive).
+# manipulated one. A -> label 1, B -> label 0 (see evaluate_detection.parse_contrastive).
 SYSTEM_REWRITE = (
     "You are a financial news editor. Rewrite the paragraph so that it becomes a "
     "faithful account: drop or correct any claim the text does not support. Return "

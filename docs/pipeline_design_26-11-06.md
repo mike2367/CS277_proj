@@ -78,19 +78,21 @@ CS277_proj/
 │   ├── tasks/rfc_bench/
 │   │   ├── llm_client.py         # OpenAI-compatible client, env config, retries, usage
 │   │   ├── prompts.py            # E1–E6 prompt variants
-│   │   ├── run_task1.py          # batch runner, parser, metrics
+│   │   ├── evaluate_detection.py          # batch runner, parser, metrics
 │   │   ├── reconstruct_pairs.py  # release → pairs
-│   │   ├── task1_probe.py        # lexical/style ceiling + length control
+│   │   ├── surface_analysis.ipynb     # executed surface analysis and visualizations
+│   │   ├── surface_baselines.py       # reusable fold-local estimators
+│   │   ├── detection_experiments.ipynb # saved LLM results, charts and run configuration
 │   │   ├── release_probe.py      # category signal in the release alone
 │   │   └── figures.py            # paper-figure renderer for a deliverable
 │   └── utils/paths.py            # DATA / RFC_DATA / RUNS / RESULTS + .env loader
 ├── data/rfc-bench/{release,cache}/, pairs.jsonl      # gitignored
-├── output/rfc_bench/<stamp>-<variant>/               # gitignored run artefacts
+├── output/detection/261106-direct-paragraph-classification/               # latest final results only
 ├── docs/                                             # spec, registers, archive
 └── doc/prompts/                                      # gitignored run contracts
 ```
 
-Rules: files are named for the research task, never for a person, member or slide number. Course-presentation results live outside this repository in `../pre-26-11-10/<task>/`; this repository holds code, data and run output only.
+Rules: files are named for the research task, never for a person, member or slide number. The current presentation and Marp source live in `docs/presentation/`, with PNG/SVG assets in `docs/presentation/imgs/`.
 
 ---
 
@@ -145,8 +147,8 @@ Our model is **not** the paper's (`DeepSeek-chat` / `DeepSeek-reasoner`), and ou
 | `data/rfc-bench/release/` | release CSVs |
 | `data/rfc-bench/cache/` | fetched article HTML |
 | `data/rfc-bench/pairs.jsonl` | reconstructed pairs with Jaccard and length ratio |
-| `output/rfc_bench/<stamp>-<variant>/predictions.jsonl` | per-item raw output, parsed label, usage |
-| `output/rfc_bench/<stamp>-<variant>/summary.json` | metrics, per-category, elapsed |
+| `output/detection/261106-direct-paragraph-classification/predictions.jsonl` | per-item raw output, parsed label, usage |
+| `output/detection/261106-direct-paragraph-classification/summary.json` | metrics, per-category, elapsed |
 
 `output/` is gitignored. Durable numbers are copied into §9 before closure.
 
@@ -167,28 +169,30 @@ Window 2026-11-06, run `md-261105-2340`. Two evaluation sets share the same 800 
 
 **E1 on all 1,600 items: 0.6325 all-item and length-matched, 0 invalid, macro-F1 0.6059, MCC 0.3102** — the subset reproduces the full-set level (0.6300 vs 0.6325), so the ladder is not a favourable slice. **Best variant is E5 at 0.6450**, a +0.0150 gain that is inside noise and fails both the +0.04 margin and the consistent-direction condition: flipping 0.76 (+0.05), numerical 0.66 (+0.11), sentiment 0.52 (−0.03), causal 0.64 (−0.07). No variant is promoted.
 
-**Controls on the same 400 items:**
+**Corrected controls on the same 400 items (recovery audit, 2026-11-06):**
+
+Vocabulary, IDF and style scaling are fitted on training folds only. Primary metrics pool all out-of-fold predictions. These supervised diagnostics have a different information budget from zero-shot LLM calls.
 
 | Control | Items | Acc | Length-matched acc | Macro-F1 | MCC |
 |---|---:|---:|---:|---:|---:|
-| Lexical TF-IDF, `GroupKFold` on ticker | 400 | **0.6734** | **0.6725** | 0.6674 | 0.3606 |
-| Style only | 400 | 0.5134 | 0.5125 | 0.5079 | 0.0273 |
-| Lexical + style | 400 | 0.6350 | 0.6325 | 0.6330 | 0.2729 |
-| Unpaired LLM control (`zero_shot`) | 400 | 0.6250 | 0.6429 (n=84) | 0.5955 | 0.2970 |
+| Lexical TF-IDF, ticker GroupKFold | 400 | **0.6600** | **0.6600** | 0.6591 | 0.3216 |
+| Style only | 400 | 0.5125 | 0.5125 | 0.5118 | 0.0251 |
+| Lexical + style | 400 | 0.6275 | 0.6275 | 0.6252 | 0.2581 |
+| Unpaired LLM control (historical) | 400 | 0.6250 | 0.6429 (n=84) | 0.5955 | 0.2970 |
 
-The full-set probe (its own 1,600 items) gives: lexical 0.6996 / 0.6994, style 0.5152, lexical + style 0.6728 / 0.6737. **E1 is at the lexical + style level (0.6300 vs 0.6350) and below TF-IDF alone (0.6734): the model does not beat a surface classifier on this set.** Its per-category profile differs — better on flipping (0.71 vs 0.520 lexical) and much worse on causal (0.71 vs 0.890) and sentiment (0.55 vs 0.610) — but the aggregate is surface-level.
+The old probe fitted preprocessing on the full corpus before splitting and mixed unweighted fold means with pooled length-matched scores. Its 0.6734/0.6725 lexical figures are superseded. On the full 1,600 items the corrected lexical score is 0.6950, style 0.5144, combined 0.6800 (§11.1). On the matched 400 items lexical accuracy exceeds E1, while the combined control is slightly below E1. This diagnoses available surface signal, not the cause of LLM errors.
 
-Every accepted rule edit keeps the length ratio in 0.988–1.060, so all 400 items are inside the length-matched band and the decision metric equals all-item accuracy by construction. At n = 400 the paired design resolves differences of roughly 4–7 points at 80 % power (McNemar, observed discordance 8.5–22.5 %), so a true +0.04 effect is at the edge of detectability; the observed estimates are +0.015 or lower, which does not support promotion.
+All accepted items fall inside the 0.85–1.15 length band. Nominal McNemar values in the historical ladder table describe item-level discordance; paired texts and multiple tested prompts limit their interpretation. No statistical significance claim is needed for the observed failure to meet the fixed +0.04 margin.
 
 ### 9.1 Decisions
 
-- **E5 is inconclusive, not promoted.** Deliberation is the only variant with a positive point estimate (+0.0150) but the gain is not significant (p = 0.598), below the +0.04 rule, and inconsistent across categories. Two larger replications were run on the now-funded `https://api.deepseek.com` transport (`deepseek-reasoner`, budget 16384): an earlier attempt stopped at 1,255/1,600 items when the balance was exhausted (345 invalid, 21.6 %), and a 2026-11-06 run captured 1,362/1,600 items (682/800 pairs) before its process was stopped, at **0.6458** length-matched, MCC 0.3185, invalid 1 (0.07 %). Both larger samples land within 0.002 of the 400-item 0.6450, so the +0.0158 over E1 (0.6325) is stable but still under the +0.04 margin, with the same mixed direction (flipping 0.775, numerical 0.688, sentiment 0.518, causal 0.602). Depth may help slightly and the effect is not a small-sample artefact, but it does not clear the promotion bar; E5 stays not promoted.
+- **E5 is inconclusive, not promoted.** The complete 400-item ladder gives 0.6450 versus E1 0.6300, below the +0.04 margin with mixed category direction. The interrupted extension saved 1,362 of 1,600 planned items: 238 missing, 1 invalid among the saved rows, 680 complete pairs and 2 one-sided pairs. E5 has 879/1,361 correct (**0.6458**), while E1 has 867/1,361 (**0.6370**) on the identical valid saved items. The difference is 12/1,361 = 0.0088. Neither comparing against the full E1 set nor calling this a stable, independent replication is justified. The earlier balance-exhausted run remains excluded because it did not complete with acceptable invalid counts.
 - **E4 is rejected.** 0.6300 → 0.6050 (p = 0.337); its macro-F1 is the highest of the non-thinking variants (0.6033) but accuracy and MCC are below E1, i.e. the three-way labels redistribute errors rather than reduce them.
 - **E3 is rejected.** 0.6300 → 0.6000; two in-context examples do not transfer to CMIN paragraphs and the per-category direction is mixed.
 - **E2 is rejected.** 0.6300 → 0.5850 (p = 0.025); structured claim listing loses accuracy, concentrated in causal (0.58 vs 0.71) and numerical (0.53 vs 0.55).
 - **E6 is rejected on mechanism, not just score.** 0.4975 with MCC −0.0061. Inspection shows why: the reconstruction call drops the manipulated detail (e.g. removes "intentionally"), but it also drops detail from faithful paragraphs, so paragraph A is systematically the more specific/suspicious option and the model defaults to A. The comparison has no calibrated reference; the forced A/B choice is near-random.
 - **The unpaired control is degenerate for Task 1.** Each item is judged alone, so the model never sees the counterpart and its accuracy is invariant to pairing (0.6250 vs 0.6300 paired). It cannot separate style from signal in a single-paragraph task; the lexical probe's per-category profile carries that role instead.
-- **Overall:** the minimum claim (≥0.60 all-item, ≥0.58 length-matched) is met by the E1 reference only; the strong 0.65 bar is not met by any variant with adequate sample (E5 0.6450 is 0.005 short and inside noise); and the surface probe beats every LLM variant. On this rule-built set, **prompting does not solve reference-free detection** — the result is a clean negative, not a promoted method.
+- **Overall:** the minimum accuracy bar is met by E1, E3, E4 and E5 on the complete ladder. No variant reaches the strong 0.65 bar or the +0.04 promotion margin. The tested prompt interventions do not provide a qualifying improvement on this rule-built set. This is not proof that prompting cannot help generally, nor a reproduction of the paper's absolute benchmark results.
 
 ### 9.2 Continuity: the 87 RFC pairs
 
@@ -215,22 +219,42 @@ Pairs are therefore built from the local corpus:
 | Evaluator | `deepseek-chat` on `https://api.deepseek.com`, reported by the provider as `deepseek-flash` = DeepSeek-V4.1-Flash (I-18) |
 | Builder | `src/tasks/rfc_bench/build_pairs_cmin.py --generator rules`, records carry source file/row, rule id, constraint flags and reject reason |
 | Constraints | length ratio 0.70–1.35; token Jaccard ≥ 0.35; numbers preserved (flipping, sentiment, causal) or changed (numerical) |
-| Realised set | **800 accepted pairs, 200 per category, 41 tickers, 0 constraint violations**; length ratio 0.988–1.060 (mean 1.007); token Jaccard 0.895–1.000 (mean 0.970) |
+| Realised set | **800 accepted pairs, 200 per category, 41 tickers**; length ratio 0.986–1.069 (mean 1.010); token Jaccard 0.857–1.000 (mean 0.966). Mechanical gates pass; semantic validity is not independently audited |
 
 Limits that must travel with every result: CMIN spans 2018–2022, the rewrites are rule edits rather than expert-validated human rewrites, and the edit cues are visible to a surface model. The mandatory lexical probe measures that exposure (§11.1); the unpaired control and the length-matched subset remain mandatory.
 
-### 11.1 Surface baseline on the rule-built pairs (measured 2026-11-06)
+### 11.1 Corrected surface baseline (recovery audit, 2026-11-06)
 
-`src/tasks/rfc_bench/task1_probe.py` on the 800 accepted pairs (1,600 items), `GroupKFold(k=5)` on the 41 tickers:
+`surface_analysis.ipynb`, using shared estimators in `surface_baselines.py`, on 800 accepted pairs (1,600 items), five ticker groups, with vocabulary, IDF and style scaling learned inside each training fold. All metrics below pool held-out predictions. No ticker crosses a fold and the accepted set contains 800 distinct normalized originals.
 
 | Model | All-item acc | Length-matched acc | Macro-F1 | MCC |
 |---|---:|---:|---:|---:|
-| Style only | 0.5152 | 0.5150 | 0.5124 | 0.0307 |
-| Lexical TF-IDF (1–2 grams) | **0.6996** | **0.6994** | 0.6940 | 0.4143 |
-| Lexical + style | 0.6728 | 0.6737 | 0.6706 | 0.3501 |
+| Style only | 0.5144 | 0.5144 | 0.5144 | 0.0288 |
+| Lexical TF-IDF (1–2 grams) | **0.6950** | **0.6950** | 0.6932 | 0.3946 |
+| Lexical + style | 0.6800 | 0.6800 | 0.6783 | 0.3638 |
 
-Per-category accuracy of the lexical + style model: causal **0.935**, sentiment 0.682, numerical 0.542, flipping 0.535. The causal connectives and the inserted sentiment intensifiers are therefore near-perfectly separable by surface form, while flipping and numerical edits are not. Consequence: the LLM ladder is judged against a **0.6996 lexical ceiling**, not against 0.50, and a variant that only matches the probe has not demonstrated semantic detection. This is a property of the rule generator, disclosed with every result.
+Lexical-only category accuracies: flipping 0.5550, numerical 0.5275, sentiment 0.7150, causal 0.9825. Combined-model category accuracies: flipping 0.5275, numerical 0.5350, sentiment 0.7075, causal 0.9500. Previous documents mislabeled combined-model category scores as lexical-only.
 
-Because every accepted rule edit keeps the length ratio inside 0.988–1.060, all 1,600 items fall inside the 0.85–1.15 length-matched band; the decision metric and all-item accuracy therefore coincide by construction, and the length artefact that limited the reconstructed RFC pairs cannot operate here.
+The old 0.6996 all-item / 0.6994 length-matched lexical result is retained in historical probe directories but superseded. It used global preprocessing and an unweighted fold mean for all-item accuracy. The corrected supervised lexical control is still above E1 0.6325. This is evidence of exploitable surface cues, not a like-for-like zero-shot ranking or proof of the model's reasoning mechanism.
 
-**Verified access, 2026-11-05 (run `df170eaf`, evidence in `output/source_search/`).** `huggingface.co` is unreachable from this network; `hf-mirror.com` serves the Hub API and file bytes. No candidate ships paragraphs with their manipulations, so the builder stays necessary. FNSPID is the only larger paragraph pool: `Stock_news/All_external.csv` (5.73 GB) is 1.71 % non-empty in sampled regions and positionally heterogeneous, and `nasdaq_exteral_data.csv` (23.2 GB) is symbol-sorted so a Range read returns one ticker at a time. Both are optional scale-ups requiring a user-side download, not a benchmark substitute. Gated corpora (`TheFinAI/en-fmd`, `Brianferrell787/financial-news-multisource`) need a Hub token acceptance before they can be evaluated at all.
+All 1,600 items fall in the length band. Equal all-item and length-matched accuracy is therefore expected; it does not prove the absence of all length or lexical artifacts.
+
+**Verified access, 2026-11-05 (run `df170eaf`, search intermediates disposed of after use).** `huggingface.co` is unreachable from this network; `hf-mirror.com` serves the Hub API and file bytes. No candidate ships paragraphs with their manipulations, so the builder stays necessary. FNSPID is the only larger paragraph pool: `Stock_news/All_external.csv` (5.73 GB) is 1.71 % non-empty in sampled regions and positionally heterogeneous, and `nasdaq_exteral_data.csv` (23.2 GB) is symbol-sorted so a Range read returns one ticker at a time. Both are optional scale-ups requiring a user-side download, not a benchmark substitute. Gated corpora (`TheFinAI/en-fmd`, `Brianferrell787/financial-news-multisource`) need a Hub token acceptance before they can be evaluated at all.
+
+
+## 12. Recovery handoff (2026-11-06)
+
+The OpenCode conversation stopped at the provider free-usage limit while reviewing its presentation. The 12-slide replacement, speaker notes, charts and source-hashed `verified_results.json` are under `docs/presentation/`. The evidence builder is `src/tasks/rfc_bench/presentation.py`.
+
+Targeted fixes: honor the generator endpoint override; redact keys in HTTP errors and fail immediately on HTTP 402; write failed calls as invalid prediction rows; parse E6b's explicit verdict rather than incidental words; fit probe preprocessing within folds and pool held-out metrics. Offline regression tests cover these failures. Only the current completed comparisons are retained.
+
+E6b remains unrun and E5 remains interrupted, as requested in the original chat. No new model calls or GPU jobs were made during recovery. Generator availability is unverified after the routing fix, so the earlier 401 must not be treated as a conclusive diagnosis of the generator's credentials. Model identifiers are recorded as requested/reported strings; no provider-version equivalence is established by this audit.
+
+
+### Presentation and notebook workflow revision
+
+The source presentation is now Marp Markdown, exported to PowerPoint, PDF and HTML. Exact source/edited token differences are highlighted in blue/amber without changing the paragraph text. The batch evaluator is `evaluate_detection.py`; the reader-facing workflow is `detection_experiments.ipynb`. Surface analysis is an executed notebook, `surface_analysis.ipynb`, with data checks, pooled metrics, category plots and confusion matrices. Its small shared estimator module is `surface_baselines.py`. The notebooks preserve the established scoring protocol and default to offline execution.
+
+Output retention: follow the SI364 task/date/descriptive-result convention. The retained delivery is `output/detection/261106-direct-paragraph-classification/`: `results.md` is the readable decision, `summary.json` holds final metrics/comparison aggregates, and `predictions.jsonl` holds only E1 individual decisions. No alternative met the promotion rule. Completed variant folders and per-item dumps are disposed of; their findings survive in the summary and notebook. Experiment runs retain no files unless `--output-dir` explicitly names a selected dated delivery. No `latest` alias, audit or diagnostic handoff is retained without an explicit request.
+
+Acceptance interpretation: E1 meets the numerical minimum on the rule-built CMIN set (63.25% overall and length-matched, 0 invalid), but no completed prompt variant reaches the 65% strong bar or qualifies for promotion. This supports a completed experiment with limited/negative findings, not a robust detector, general reasoning-deficit claim or reproduction of the original benchmark. Independent validation of the constructed edits remains outstanding.
