@@ -1,7 +1,7 @@
 """Task 2: paired comparative diagnosis on the frozen Task-1 test cohorts.
 
-Use comparative_diagnosis.ipynb for offline analysis. This reusable batch module
-discards its temporary outputs unless --output-dir selects a dated final result.
+Use src/notebooks/baselines/rfc_bench/comparative_diagnosis.ipynb for offline analysis.
+This batch module discards temporary outputs unless --output-dir selects a dated result.
 """
 
 from __future__ import annotations

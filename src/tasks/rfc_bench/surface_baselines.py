@@ -1,9 +1,9 @@
 """Reusable estimators for the financial-news surface analysis notebook.
 
-Open ``surface_analysis.ipynb`` for the experiment, inline tables, data checks,
-category plots and confusion matrices. ``evaluate`` returns a result dictionary;
-it never starts an API call or writes artifacts. All preprocessing is fitted
-inside training folds, and primary metrics pool out-of-fold predictions.
+Open ``src/notebooks/analysis/rfc_bench/surface_analysis.ipynb`` for the experiment,
+inline tables, data checks, category plots and confusion matrices. ``evaluate``
+returns a result dictionary; it never starts an API call or writes artifacts.
+Preprocessing is fitted inside training folds; primary metrics pool out-of-fold predictions.
 """
 
 from __future__ import annotations
