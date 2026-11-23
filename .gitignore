@@ -1,22 +1,17 @@
-# data
+# data (raw datasets stay local)
 data/
+demo/data/
+docs/ref/
 
-# experiment output and credentials
-output/
-.env
-
-# private working documents (issues / todo / run prompts)
-docs/issues_*
-docs/todo_*
-docs/prompts/
-
-# supervisor run records
-.michael_d/
 
 # python
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
+
+# experiment output and credentials
+output/
+.env
 
 # editor / os
 .DS_Store

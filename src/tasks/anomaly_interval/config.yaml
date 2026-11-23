@@ -1,0 +1,27 @@
+# CausalStock-AI — Phase 0 baseline configuration (proposal §2/§4)
+seed: 277
+
+label:
+  alpha_main: 0.05          # family-wise error target for placebo calibration
+  alpha_robust: 0.01        # robustness level
+  horizon_H: 10             # observation window, trading days
+  event_gap_L: 3            # placebo pseudo-days keep +-L from real events
+  est_window: 120           # normal-return estimation window, trading days
+  est_gap: 3                # gap between estimation window and anchor day
+  placebo_M: 10000          # pseudo event days per stock
+  placebo_min_valid: 200    # fall back to all valid days below this (demo lesson)
+  max_expected_false_intervals: 0.05   # target for run-length ell(alpha)
+  persistence_min: 2        # floor for ell regardless of calibration
+
+set:
+  bh_q: 0.05                # Benjamini-Hochberg FDR for affected-set membership
+
+split:
+  # strict chronological: Train < Validation < Test (proposal §4.4)
+  train_end: "2019-12-31"
+  valid_end: "2020-12-31"
+
+paths:
+  cmin: "data/CMIN-Dataset/CMIN-US"
+  precomputed: "data/precomputed"
+  sector_map: "data/sector_map.csv"
