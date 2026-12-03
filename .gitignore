@@ -23,3 +23,4 @@ __pycache__/
 
 # keep demo source named data/ (only datasets are ignored)
 !demo/src/data/
+tests
