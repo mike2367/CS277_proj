@@ -31,9 +31,7 @@ def anchor_validation(news: pd.DataFrame, ret: pd.DataFrame, adj: pd.DataFrame,
     """Internal timezone check (proposal §4.2): ET-anchored daily news counts
     must correlate more strongly with same-day |r| and volume than naive
     UTC-date counts."""
-    vol = adj.copy()
-    vol[vol.columns] = np.nan
-    from . import data_io, config
+    from . import config
     prices = pd.read_parquet(config.load().precomputed / "prices.parquet")
     vol = prices.pivot(index="date", columns="ticker", values="volume").sort_index()
     absr = ret.abs()

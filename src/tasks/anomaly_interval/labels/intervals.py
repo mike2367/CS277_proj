@@ -3,7 +3,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 from numpy.lib.stride_tricks import sliding_window_view
-from demo.src.baseline.graph_prediction_experiment import run_lengths
+from . import run_lengths
 from ..config import CONFIG
 
 NY = ZoneInfo("America/New_York")

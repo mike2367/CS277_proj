@@ -73,7 +73,7 @@ def estimate_panels(cfg: Cfg | None = None):
     start = est + gap + 1                       # row 0 returns are NaN
 
     for j, tk in enumerate(tickers):
-        sec_ex = data_io.sector_ex_self(ret, data_io.load_factors(cfg), tk, sector).to_numpy()
+        sec_ex = data_io.sector_ex_self(ret, factors, tk, sector).to_numpy()
         for d in range(start, T):
             lo, hi = d - gap - est, d - gap
             y = R[lo:hi, j]

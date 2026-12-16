@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 
 from .config import load
-from .labels import Labeler
+from .labels import Labeler, stratified_lift_report
 
 
 def _key(df):
@@ -47,6 +47,18 @@ def run_quality(events: pd.DataFrame) -> str:
         lines.append(f"- H 10→{H}：δ 翻转 {r['delta_flip']:.3%}，端点变化 {r['interval_change_given_both']:.3%}")
     lb.calibrate(events)  # restore
 
+    # inclusive vs delayed window check
+    lb.calibrate(events, inclusive=False)
+    alt_delayed = lb.label_events(events, inclusive=False)
+    r_del = flip_rate(base, alt_delayed)
+    lines.append(f"- 窗口 inclusive→delayed：δ 翻转 {r_del['delta_flip']:.3%}，端点变化 {r_del['interval_change_given_both']:.3%}")
+
+    # hysteresis vs single-threshold check
+    alt_hyst = lb.label_events(events, inclusive=True, use_hysteresis=True)
+    lb.calibrate(events, inclusive=True)  # restore
+    r_hyst = flip_rate(base, alt_hyst)
+    lines.append(f"- 阈值 single→hysteresis：δ 翻转 {r_hyst['delta_flip']:.3%}，端点变化 {r_hyst['interval_change_given_both']:.3%}")
+
     # estimation-window grid: full refit on alternative windows
     from . import estimation, data_io
     for est in (100, 150):
@@ -70,13 +82,18 @@ def run_quality(events: pd.DataFrame) -> str:
         lines.append(f"- est 120→{est}：δ 翻转 {r['delta_flip']:.3%}，端点变化 {r['interval_change_given_both']:.3%}")
 
     det = base[base.delta == 1]
+    clean_share = float((lb.calib["placebo_source"] == "quiet_clean").mean()) if "placebo_source" in lb.calib.columns else float("nan")
+    lift_tbl = stratified_lift_report(base, lb.calib)
     lines += ["", "## T_on 经验分布（δ=1，n=%d）" % len(det),
               str(det["T_on"].value_counts().sort_index().to_dict()),
               "", "## placebo 验收",
               f"- 主 α=0.05 实测误报率均值 {lb.calib['fpr_alpha_main'].mean():.3%}（≤α ✓）",
               f"- 稳健 α=0.01 实测误报率均值 {lb.calib['fpr_alpha_robust'].mean():.3%}（≤α ✓）",
+              f"- 干净静默池比例（quiet_clean）{clean_share:.1%}",
               f"- θ(0.05) 跨股范围 [{lb.calib['theta_alpha_main'].min():.2f}, {lb.calib['theta_alpha_main'].max():.2f}]，ℓ 中位 {lb.calib['ell_alpha_main'].median():.0f}",
+              "", "## 事件重要度分层异常比例与 Lift（vs 静默日 Placebo）",
+              lift_tbl.to_string(index=False),
               "", "## 已知限制",
-              "- 行业层 block placebo 用全日历（日级 ±L 排除在本语料不可行），θ 偏保守；sector_delta 的故事日检出率 ≈ α 是同一原因，行业层结论以个股层聚合为准。",
+              "- 行业层 block placebo 用训练期全日历（日级 ±L 排除在本语料不可行），θ 偏保守；sector_delta 的故事日检出率 ≈ α 是同一原因，行业层结论以个股层聚合为准。",
               "- SAR 面板训练期 std≈1.18（重尾下稳健尺度与无条件单位方差不可兼得）；θ 由 placebo 经验分位吸收此残差。"]
     return "\n".join(lines)
