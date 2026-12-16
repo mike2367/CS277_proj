@@ -211,23 +211,15 @@ class Labeler:
                 th_low = min(th_low_base, th)
                 rec[f"theta_{a_name}"] = th
                 rec[f"theta_low_{a_name}"] = th_low
-                masks = np.abs(Z) >= th
-                exp_int = [
-                    np.mean([
-                        len([1 for st, e in runs_of(m) if e - st + 1 >= l])
-                        for m in masks
-                    ])
-                    for l in range(1, H + 1)
-                ]
+                rl = run_lengths(Z, th)
+                exp_int = [float((rl >= l).sum(axis=1).mean()) for l in range(1, H + 1)]
                 ell = next(
                     (l for l in range(1, H + 1) if exp_int[l - 1] <= cfg.label.max_expected_false_intervals),
                     H,
                 )
                 ell = max(ell, cfg.label.persistence_min)
                 rec[f"ell_{a_name}"] = ell
-                rec[f"fpr_{a_name}"] = float(np.mean([
-                    any(e - st + 1 >= ell for st, e in runs_of(m)) for m in masks
-                ]))
+                rec[f"fpr_{a_name}"] = float((rl >= ell).any(axis=1).mean())
                 rec[f"fpr_hyst_{a_name}"] = float(np.mean([
                     len(runs_hysteresis(np.abs(z), th, th_low, min_len=ell)) > 0
                     for z in Z
@@ -238,23 +230,15 @@ class Labeler:
                 th_v_low = min(th_vol_low_base, th_v)
                 rec[f"theta_vol_{a_name}"] = th_v
                 rec[f"theta_vol_low_{a_name}"] = th_v_low
-                masks_v = Zv >= th_v
-                exp_v = [
-                    np.mean([
-                        len([1 for st, e in runs_of(m) if e - st + 1 >= l])
-                        for m in masks_v
-                    ])
-                    for l in range(1, H + 1)
-                ]
+                rl_v = run_lengths(Zv, th_v)
+                exp_v = [float((rl_v >= l).sum(axis=1).mean()) for l in range(1, H + 1)]
                 ell_v = next(
                     (l for l in range(1, H + 1) if exp_v[l - 1] <= cfg.label.max_expected_false_intervals),
                     H,
                 )
                 ell_v = max(ell_v, cfg.label.persistence_min)
                 rec[f"ell_vol_{a_name}"] = ell_v
-                rec[f"fpr_vol_{a_name}"] = float(np.mean([
-                    any(e - st + 1 >= ell_v for st, e in runs_of(m)) for m in masks_v
-                ]))
+                rec[f"fpr_vol_{a_name}"] = float((rl_v >= ell_v).any(axis=1).mean())
 
             rec["q99"] = float(np.quantile(Q, 0.99))
             rec["q999"] = float(np.quantile(Q, 0.999))
