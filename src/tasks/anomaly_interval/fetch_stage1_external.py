@@ -201,19 +201,66 @@ def fetch_prices(tickers: list[str], out_dir: Path = OUT_DIR, start: str = "2015
     return out_csv
 
 
+def fetch_sec_metadata(tickers: list[str], out_dir: Path = OUT_DIR, sleep_s: float = 0.11) -> Path:
+    """Fetch official SEC EDGAR company metadata (4-digit SIC, 2-digit Major Group, sicDescription)."""
+    import pandas as pd
+
+    out_csv = out_dir / "sec_company_metadata.csv"
+    if out_csv.exists() and out_csv.stat().st_size > 1000:
+        print(f"[skip] {out_csv.name} already exists")
+        return out_csv
+
+    ticker_map_path = out_dir / "sec_company_tickers.json"
+    raw_map = json.loads(ticker_map_path.read_text("utf-8"))
+    tk_to_cik = {str(v["ticker"]).upper(): str(v["cik_str"]).zfill(10) for v in raw_map.values()}
+
+    sess = requests.Session()
+    sess.headers.update(SEC_HEADERS)
+    rows = []
+    for idx, tk in enumerate(tickers, 1):
+        cik = tk_to_cik.get(tk.upper())
+        if not cik:
+            continue
+        try:
+            r = sess.get(f"https://data.sec.gov/submissions/CIK{cik}.json", timeout=20)
+            if r.status_code == 200:
+                d = r.json()
+                sic = str(d.get("sic", "") or "").zfill(4) if d.get("sic") else ""
+                rows.append({
+                    "ticker": tk.upper(),
+                    "cik": cik,
+                    "name": d.get("name", ""),
+                    "sic": sic,
+                    "sic2": sic[:2] if len(sic) >= 2 else "",
+                    "sic_desc": d.get("sicDescription", ""),
+                })
+        except Exception as exc:
+            print(f"[warn] meta {tk}: {exc}")
+        time.sleep(sleep_s)
+        if idx % 25 == 0:
+            print(f"[progress] metadata fetched {idx}/{len(tickers)}")
+
+    df = pd.DataFrame(rows).drop_duplicates(subset=["ticker"])
+    df.to_csv(out_csv, index=False)
+    print(f"[done] saved {len(df)} SEC metadata rows -> {out_csv}")
+    return out_csv
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--step", choices=["base", "sec8k", "prices", "all"], default="base")
+    ap.add_argument("--step", choices=["base", "sec8k", "prices", "meta", "all"], default="base")
     ap.add_argument("--tickers-file", type=str, default=None)
     ap.add_argument("--min-year", type=int, default=2015)
     args = ap.parse_args()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     if args.step in ("base", "all"):
         fetch_sp500_base(OUT_DIR)
-    if args.step in ("sec8k", "prices", "all"):
+    if args.step in ("sec8k", "prices", "meta", "all"):
         if not args.tickers_file:
-            raise SystemExit("--tickers-file required for sec8k/prices step")
+            raise SystemExit("--tickers-file required for sec8k/prices/meta step")
         tickers = [t.strip() for t in Path(args.tickers_file).read_text("utf-8").splitlines() if t.strip()]
+        if args.step in ("meta", "all"):
+            fetch_sec_metadata(tickers, OUT_DIR)
         if args.step in ("sec8k", "all"):
             fetch_sec_8k(tickers, OUT_DIR, min_year=args.min_year)
         if args.step in ("prices", "all"):

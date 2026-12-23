@@ -8,13 +8,22 @@ from src.tasks.anomaly_interval.graph.relations import (
     global_lag_graph,
     lag_aligned_graph_features,
     rewire_lag_graph,
+    sic_industry_graph,
 )
 from src.tasks.anomaly_interval.labels.evaluation import (
     affected_set_metrics,
     block_bootstrap_diff,
     direction_metrics,
+    expected_calibration_error,
     range_based_f1,
+    risk_alert_utility,
     score,
+    survival_onset_metrics,
+)
+from src.tasks.anomaly_interval.models.lag_hurdle import (
+    LagHurdleNet,
+    classical_econometric_scores,
+    temperature_calibrate,
 )
 
 
@@ -98,6 +107,57 @@ class Stage3LagGraphTests(unittest.TestCase):
         )
         # Decision day t=25 features MUST be 100% invariant to day >= 25 close returns/SAR!
         np.testing.assert_allclose(f1[:26], f2[:26])
+
+
+class JournalComponentsTests(unittest.TestCase):
+    def test_sic_industry_graph_and_econometric_scores_causal(self):
+        tks = ["A", "B", "C", "D"]
+        sic = {"A": "3674", "B": "3674", "C": "3672", "D": "6021"}
+        A, T_lag, _ = sic_industry_graph(tks, sic)
+        self.assertAlmostEqual(np.diag(A).sum(), 0.0)
+        # A, B, C share SIC2=36 -> equal incoming weights 0.5 each
+        self.assertAlmostEqual(A[0, 1], 0.5)
+        self.assertAlmostEqual(A[0, 2], 0.5)
+        self.assertAlmostEqual(A[0, 3], 0.0)
+
+        rng = np.random.default_rng(1)
+        ret = rng.normal(0, 0.01, size=(50, 4))
+        sar = rng.normal(0, 1.0, size=(50, 4))
+        e1 = classical_econometric_scores(ret, sar)
+        ret2 = ret.copy(); ret2[30:] += 10.0
+        sar2 = sar.copy(); sar2[30:] += 10.0
+        e2 = classical_econometric_scores(ret2, sar2)
+        for k in ("ewma_garch", "lee_mykland", "cusum"):
+            np.testing.assert_allclose(e1[k][:31], e2[k][:31])
+
+    def test_survival_ece_risk_utility_and_lag_hurdle_net(self):
+        import torch
+        y = np.array([1, 1, 0, 0, 0, 0, 0, 0, 0, 0])
+        p = np.array([0.9, 0.7, 0.1, 0.1, 0.05, 0.05, 0.02, 0.02, 0.01, 0.01])
+        icar = np.array([0.12, 0.08] + [0.01] * 8)
+        u = risk_alert_utility(y, p, icar, budgets=(0.20,))
+        self.assertAlmostEqual(u["recall_at_20pct"], 1.0)
+        self.assertAlmostEqual(u["tail_capture_at_20pct"], 1.0)
+
+        ec = expected_calibration_error(y, p, n_bins=5)
+        self.assertGreaterEqual(ec["ece"], 0.0)
+
+        cif = np.cumsum(np.full((10, 10), 0.05), axis=1) * p[:, None] * 2.0
+        sv = survival_onset_metrics(y, np.array([1, 2] + [0] * 8), np.clip(cif, 1e-6, 0.99), horizon=10)
+        self.assertGreater(sv["c_index"], 0.9)
+
+        pv, pt, temp = temperature_calibrate(p, y, p)
+        self.assertGreater(temp, 0.0)
+        self.assertEqual(len(pv), 10)
+        self.assertEqual(len(pt), 10)
+
+        net = LagHurdleNet(scale_dims=[8, 4, 4, 4], n_int_bins=10, hidden=16)
+        l_cr, l_dur, l_int, gates = net(torch.randn(5, 20))
+        self.assertEqual(l_cr.shape, (5, 21))
+        self.assertEqual(l_dur.shape, (5, 11))
+        self.assertEqual(l_int.shape, (5, 10))
+        self.assertEqual(gates.shape, (5, 4))
+        np.testing.assert_allclose(gates.detach().numpy().sum(axis=1), np.ones(5), atol=1e-5)
 
 
 if __name__ == "__main__":

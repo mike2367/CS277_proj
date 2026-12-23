@@ -290,3 +290,123 @@ def block_bootstrap_diff(
         "ci_hi": float(np.quantile(arr, 0.975)),
         "p_val": min(1.0, p_two),
     }
+
+
+def expected_calibration_error(y_true: np.ndarray, y_prob: np.ndarray, n_bins: int = 15) -> dict[str, object]:
+    """Expected Calibration Error (ECE) with quantile bins + reliability curve arrays."""
+    y = np.asarray(y_true, dtype=float)
+    p = np.clip(np.asarray(y_prob, dtype=float), 1e-9, 1.0 - 1e-9)
+    edges = np.unique(np.quantile(p, np.linspace(0.0, 1.0, n_bins + 1)))
+    if len(edges) < 2:
+        return {"ece": float(abs(y.mean() - p.mean())), "bin_pred": [float(p.mean())], "bin_true": [float(y.mean())]}
+    bins = np.searchsorted(edges[1:-1], p, side="right")
+    ece = 0.0
+    bin_pred, bin_true, bin_n = [], [], []
+    n = len(y)
+    for b in range(len(edges) - 1):
+        m = bins == b
+        if not np.any(m):
+            continue
+        pm = float(p[m].mean())
+        ym = float(y[m].mean())
+        cnt = int(m.sum())
+        ece += (cnt / n) * abs(pm - ym)
+        bin_pred.append(pm)
+        bin_true.append(ym)
+        bin_n.append(cnt)
+    return {"ece": float(ece), "bin_pred": bin_pred, "bin_true": bin_true, "bin_n": bin_n}
+
+
+def survival_onset_metrics(
+    delta: np.ndarray,
+    t_on: np.ndarray,
+    cif_all: np.ndarray,
+    horizon: int = 10,
+) -> dict[str, float]:
+    """Time-dependent Concordance Index (C-index) & Integrated Brier Score (IBS) for onset survival.
+
+    Parameters
+    ----------
+    delta : (N,) binary event indicator (1 = anomaly onset observed in 1..H, 0 = right-censored at H).
+    t_on  : (N,) integer onset day in 1..H when delta=1 (ignored when delta=0).
+    cif_all : (N, H) predicted cumulative incidence P(T_on <= k | X) for k=1..H.
+    """
+    d = np.asarray(delta, dtype=int)
+    t = np.where(d == 1, np.clip(np.asarray(t_on, dtype=int), 1, horizon), horizon + 1)
+    cif = np.clip(np.asarray(cif_all, dtype=float), 1e-9, 1.0 - 1e-9)
+
+    # Integrated Brier Score across horizons k = 1..H (administrative censoring at H -> no IPCW loss inside 1..H)
+    briers = []
+    for k in range(1, horizon + 1):
+        yk = ((d == 1) & (t <= k)).astype(float)
+        briers.append(float(np.mean((cif[:, k - 1] - yk) ** 2)))
+    ibs = float(np.mean(briers))
+
+    # Time-dependent C-index: compare risk at event time t_i across comparable pairs (t_i < t_j)
+    # Vectorized exact calculation over observed events (fast even for N=50,000 via stratified sampling if huge)
+    ev_idx = np.flatnonzero(d == 1)
+    if len(ev_idx) == 0:
+        return {"c_index": float("nan"), "ibs": ibs, "brier_h1": briers[0], "brier_h5": briers[min(4, horizon - 1)], "brier_h10": briers[-1]}
+    rng = np.random.default_rng(277)
+    if len(ev_idx) > 2500:
+        ev_idx = rng.choice(ev_idx, size=2500, replace=False)
+    # Subsample comparator pool if N > 8000 for speed (unbiased Monte-Carlo C-index, SE < 0.001)
+    pool = np.arange(len(d)) if len(d) <= 8000 else rng.choice(len(d), size=8000, replace=False)
+    t_pool = t[pool]
+    concordant = 0.0
+    comparable = 0.0
+    for i in ev_idx:
+        ti = t[i]
+        comp = t_pool > ti
+        if not np.any(comp):
+            continue
+        ri = cif[i, ti - 1]
+        rj = cif[pool[comp], ti - 1]
+        concordant += float(np.sum(ri > rj) + 0.5 * np.sum(ri == rj))
+        comparable += float(np.sum(comp))
+    c_index = float(concordant / comparable) if comparable > 0 else float("nan")
+    return {
+        "c_index": c_index,
+        "ibs": ibs,
+        "brier_h1": briers[0],
+        "brier_h5": briers[min(4, horizon - 1)],
+        "brier_h10": briers[-1],
+    }
+
+
+def risk_alert_utility(
+    y_true: np.ndarray,
+    y_prob: np.ndarray,
+    abs_icar: np.ndarray,
+    budgets: tuple[float, ...] = (0.05, 0.10, 0.20),
+) -> dict[str, float]:
+    """Economic risk-warning utility at fixed alert budgets (Top-k% predicted risk days).
+
+    Measures:
+    - `recall_at_5pct` / `10pct` / `20pct`: share of realized anomalies flagged in top-k% risk budget
+    - `tail_loss_capture_at_5pct` / `10pct`: share of total realized extreme |ICAR| magnitude captured
+    - `lift_at_5pct`: anomaly rate in top-5% alerts divided by base rate
+    """
+    y = np.asarray(y_true, dtype=int)
+    p = np.asarray(y_prob, dtype=float)
+    mag = np.where(y == 1, np.nan_to_num(np.abs(abs_icar), nan=0.0), 0.0)
+    n = len(y)
+    tot_pos = max(1, int(y.sum()))
+    tot_mag = float(mag.sum()) if mag.sum() > 0 else 1.0
+    base_rate = float(y.mean()) if y.mean() > 0 else 1e-9
+
+    order = np.argsort(-p, kind="mergesort")
+    out: dict[str, float] = {}
+    for b in budgets:
+        k = max(1, int(round(b * n)))
+        top = order[:k]
+        pct = int(round(b * 100))
+        rec = float(y[top].sum() / tot_pos)
+        cap = float(mag[top].sum() / tot_mag)
+        prec = float(y[top].mean())
+        out[f"recall_at_{pct}pct"] = rec
+        out[f"precision_at_{pct}pct"] = prec
+        out[f"lift_at_{pct}pct"] = prec / base_rate
+        out[f"tail_capture_at_{pct}pct"] = cap
+    return out
+

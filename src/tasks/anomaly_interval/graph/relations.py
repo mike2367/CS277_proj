@@ -188,6 +188,68 @@ def global_lag_graph(N: int, default_lag: int = 1) -> tuple[np.ndarray, np.ndarr
     return A, T, S
 
 
+def sic_division(sic2: str) -> str:
+    """Map 2-digit SEC SIC Major Group to standard US SIC Division (10 macro economic sectors)."""
+    try:
+        code = int(str(sic2)[:2])
+    except Exception:
+        return "UNKNOWN"
+    if 1 <= code <= 9:
+        return "AGRI"
+    if 10 <= code <= 14:
+        return "MINING_ENERGY"
+    if 15 <= code <= 17:
+        return "CONSTRUCTION"
+    if 20 <= code <= 39:
+        # Split Manufacturing into Tech/Elec (35-38), Pharma/Chem (28-29), Industrial/Consumer
+        if code in (35, 36, 38):
+            return "MFG_TECH_ELEC"
+        if code in (28, 29):
+            return "MFG_CHEM_PHARMA_OIL"
+        return "MFG_INDUSTRIAL_CONS"
+    if 40 <= code <= 49:
+        return "TRANS_COMM_UTIL"
+    if 50 <= code <= 51:
+        return "WHOLESALE"
+    if 52 <= code <= 59:
+        return "RETAIL"
+    if 60 <= code <= 67:
+        return "FINANCE_REIT"
+    if 70 <= code <= 89:
+        return "SERVICES_SW"
+    return "OTHER"
+
+
+def sic_industry_graph(
+    tickers: list[str],
+    sic_map: dict[str, str],
+    default_lag: int = 1,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Build official leave-self-out SEC SIC economic industry graph.
+
+    Connects firms sharing the exact 2-digit SIC Major Group (weight 1.0); for singleton
+    2-digit groups, falls back to broader SIC economic division (weight 0.5).
+    """
+    N = len(tickers)
+    sic2 = [str(sic_map.get(t, "")).zfill(4)[:2] if sic_map.get(t) else "" for t in tickers]
+    div = [sic_division(s) for s in sic2]
+    A = np.zeros((N, N), dtype=float)
+    for i in range(N):
+        # Exact 2-digit SIC peers
+        for j in range(N):
+            if i != j and sic2[i] and sic2[i] == sic2[j]:
+                A[i, j] = 1.0
+        # Fallback to SIC division if fewer than 2 exact 2-digit peers
+        if A[i].sum() < 2:
+            for j in range(N):
+                if i != j and div[i] != "UNKNOWN" and div[i] == div[j] and A[i, j] == 0.0:
+                    A[i, j] = 0.5
+    A_norm = normalized(A)
+    T = np.where(A_norm > 0, default_lag, 0).astype(np.int32)
+    S = np.where(A_norm > 0, 1.0, 0.0)
+    return A_norm, T, S
+
+
 def lag_aligned_graph_features(
     A_norm: np.ndarray,
     T_lag: np.ndarray,
