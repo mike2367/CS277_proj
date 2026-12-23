@@ -3,13 +3,14 @@
 %% Structure inspired by: Schumaker & Chen (2009), "The AZFinText System" (ACM TOIS)
 \documentclass[sigconf,nonacm]{acmart}
 
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage{amsmath,amsthm}
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage{multirow}
 \usepackage{subcaption}
 \usepackage{balance}
 \usepackage{microtype}
+\emergencystretch=1.5em
 
 \newtheorem{proposition}{Proposition}
 
@@ -123,8 +124,10 @@ Consider a universe of $N$ equities $v \in \{1,\dots,N\}$ observed over trading 
 
 Over the forward observation horizon $H = 10$ trading days $\{t, t+1, \dots, t+H-1\}$, let $\delta_{t,v} \in \{0,1\}$ denote whether stock $v$ enters a placebo-calibrated statistically significant abnormal-return interval $[T_{\mathrm{on}}, T_{\mathrm{off}}] \subseteq \{1,\dots,H\}$ (with right-censoring $\delta_{t,v}=0$ if no qualifying interval occurs). When $\delta_{t,v}=1$, the interval carries direction $R_{t,v} \in \{+1,-1\}$, observed duration $D_{t,v} = T_{\mathrm{off}} - T_{\mathrm{on}} + 1$ (right-censored if $T_{\mathrm{off}}=H$), and peak standardized intensity $v^{\mathrm{peak}}_{t,v} > 0$. Our objective is to jointly estimate:
 \begin{align}
-  &\text{Competing-risks onset:} && P(T_{\mathrm{on}} = k, R = r \mid \mathcal{F}_{t^-}), \; k\in\{1,\dots,H\}, r\in\{\pm 1\}, \nonumber\\
-  &\text{Conditional duration:} && P(D = d \mid \delta = 1, T_{\mathrm{on}}, \mathcal{F}_{t^-}), \; d\in\{1,\dots,10,11^+\}, \nonumber\\
+  &\text{Competing-risks onset:} && P(T_{\mathrm{on}} = k, R = r \mid \mathcal{F}_{t^-}), \nonumber\\
+  & && \quad k\in\{1,\dots,H\},\; r\in\{\pm 1\}, \nonumber\\
+  &\text{Conditional duration:} && P(D = d \mid \delta = 1, T_{\mathrm{on}}, \mathcal{F}_{t^-}), \nonumber\\
+  & && \quad d\in\{1,\dots,10,11^+\}, \nonumber\\
   &\text{Conditional intensity:} && p(v^{\mathrm{peak}} \mid \delta = 1, \mathcal{F}_{t^-}), \nonumber\\
   &\text{Affected stock set:} && \mathcal{E}_t = \{v \in \{1,\dots,N\} : \delta_{t,v} = 1\}.
 \end{align}
@@ -150,8 +153,10 @@ where $r^{\mathrm{ex\text{-}self}}_{\mathrm{mkt},\tau}$ is the leave-self-out eq
 \end{equation}
 Over the \emph{inclusive} forward horizon $k \in \{1,\dots,H\}$ starting at the first tradable session $t$, we compute signed drift and unsigned volatility test paths:
 \begin{equation}
-  ZCAR_{v,t}(k) = \frac{1}{\sqrt{k}}\sum_{j=0}^{k-1} SAR_{v,t+j}, \qquad
-  ZCAR^{\mathrm{vol}}_{v,t}(k) = \frac{1}{\sqrt{k}}\sum_{j=0}^{k-1} |SAR_{v,t+j}|.
+  \begin{aligned}
+    ZCAR_{v,t}(k) &= \frac{1}{\sqrt{k}}\sum_{j=0}^{k-1} SAR_{v,t+j}, \\
+    ZCAR^{\mathrm{vol}}_{v,t}(k) &= \frac{1}{\sqrt{k}}\sum_{j=0}^{k-1} |SAR_{v,t+j}|.
+  \end{aligned}
 \end{equation}
 
 \begin{proposition}[Finite-Sample Train-Only Placebo FWER Control]
@@ -168,7 +173,10 @@ To separate systematic market breadth from industry contagion and asymmetric fir
   \item \textbf{Scale 2 --- Official SEC SIC Industry Graph ($A^{\mathrm{ind}}$):} Built from official SEC EDGAR 2-digit SIC Major Groups (falling back to 10 SEC economic divisions for singletons). We orthogonalize against market breadth via residual $g^{\mathrm{ind}}_{t,v} = \mathrm{Agg}(A^{\mathrm{ind}}) - g^{\mathrm{mkt}}_{t,v}$.
   \item \textbf{Scale 3 --- Directed Event-to-Anomaly Lag Graph $G=(V, A^{\mathrm{peer}}, T^{\mathrm{peer}}, S^{\mathrm{peer}})$:} For each pair $(u \to v)$ and lag $\tau \in \{0,\dots,5\}$, we compute empirical-Bayes shrunk excess abnormal shock on $v$ following material 8-K events $E_u$ on $u$:
   \begin{equation}
-    m_{uv}(\tau) = \frac{n_{uv}}{n_{uv}+\lambda} \max\!\Big(0,\; \mathbb{E}\big[|SAR_v(t+\tau)| \mid E_u(t)=1\big] - \mathbb{E}[|SAR_v|]\Big),
+    \begin{aligned}
+      m_{uv}(\tau) = \frac{n_{uv}}{n_{uv}+\lambda} \max\!\Big(0,\;& \mathbb{E}\big[|SAR_v(t+\tau)| \mid E_u(t)=1\big] \\
+      &- \mathbb{E}[|SAR_v|]\Big),
+    \end{aligned}
   \end{equation}
   with $\lambda=15$. We select $T_{uv} = \arg\max_{\tau} m_{uv}(\tau)$, blend normalized $m_{uv}(T_{uv})$ with the training positive return-correlation prior ($0.5/0.5$), and retain the top-$k=8$ incoming sources per target $v$. Lag-aligned features access pre-open peer disclosures at $t - T_{uv}$ and strictly past realized peer shocks at $t - \max(1, T_{uv})$, orthogonalized as $g^{\mathrm{peer}}_{t,v} = \mathrm{Agg}_{\mathrm{lag}}(A^{\mathrm{peer}}, T^{\mathrm{peer}}) - \mathrm{Agg}(A^{\mathrm{ind}})$.
 \end{enumerate}
@@ -176,7 +184,7 @@ To separate systematic market breadth from industry contagion and asymmetric fir
 \textbf{Matched Topology Controls.} Following strict scientific ablation, we construct: (a)~\texttt{Static (no-$T$)}, setting all lags to 1; (b)~\texttt{Rewired}, permuting each recipient's non-self source nodes while preserving exact in-degree, weight multiset $A$, and lag multiset $T$; and (c)~\texttt{Global-Only}, retaining solely $g^{\mathrm{mkt}}$.
 
 \subsection{LagHurdleNet and LagHurdle-Hybrid}
-Given four scale blocks $[x^{\mathrm{self}}, g^{\mathrm{mkt}}, g^{\mathrm{ind}}, g^{\mathrm{peer}}]$ (dimensions $[24, 10, 10, 10]$), \textbf{LagHurdleNet} encodes each scale through a dedicated LayerNorm--GELU residual MLP into $h^{(m)} \in \mathbb{R}^{40}$ and computes sample-dependent context gates:
+Given four scale blocks $[x^{\mathrm{self}}, g^{\mathrm{mkt}}, g^{\mathrm{ind}}, g^{\mathrm{peer}}]$ of sizes $(24, 10, 10, 10)$, \textbf{LagHurdleNet} encodes each scale via a dedicated LayerNorm--GELU residual MLP into $h^{(m)} \in \mathbb{R}^{40}$ and computes sample-dependent context gates:
 \begin{equation}
   \boldsymbol{\alpha}_{t,v} = \mathrm{Softmax}\!\big(W_g [h^{\mathrm{self}}; h^{\mathrm{mkt}}; h^{\mathrm{ind}}; h^{\mathrm{peer}}]\big) \in \Delta^3,
 \end{equation}
@@ -195,7 +203,7 @@ Total loss is $\mathcal{L} = \mathcal{L}_{\mathrm{CR}} + 0.15(\mathcal{L}_{\math
 \subsection{Experimental Design: Datasets, Splits, and Metrics}
 \textbf{Datasets.} Our primary benchmark spans \textbf{95 stratified S\&P~500 stocks} from \textbf{2015-01-02 to 2023-12-29} (2,264 trading days; 222,272 daily adjusted price rows), covering all 10 official SEC SIC economic divisions and including all 10 midterm demo tickers plus balanced low-, mid-, and high-news firms. We align two real corporate event corpora on this exact universe:
 \begin{enumerate}
-  \item \textbf{Official SEC Form~8-K Filings:} 14,518 regulatory filings fetched from \texttt{data.sec.gov} with exact UTC \texttt{acceptanceDateTime} and standardized SEC Item codes (2.02 Earnings, 1.01/2.01 Deals/M\&A, 2.05/2.06 Restructuring, 5.02 Executive Change, 7.01 RegFD, 8.01 Other, 5.07 Routine Shareholder Vote).
+  \item \textbf{Official SEC Form~8-K Filings:} 14,518 regulatory filings fetched from \texttt{data.sec.gov} with second-level UTC timestamps (\texttt{acceptanceDateTime}) and standardized SEC Item codes (2.02 Earnings, 1.01/2.01 Deals/M\&A, 2.05/2.06 Restructuring, 5.02 Executive Change, 7.01 RegFD, 8.01 Other, 5.07 Routine Shareholder Vote).
   \item \textbf{S\&P~500 Financial News:} 82,351 deduplicated intraday-timestamped headlines (2021--2023, with VADER sentiment) classified by our 21-code financial event taxonomy into Tier-1 Material, Tier-2 Corporate, and Tier-3 \texttt{Z0} Noise.
 \end{enumerate}
 
@@ -232,6 +240,7 @@ SEC 8-K All Filings & 3,294 & \textbf{7.01\%} & \textbf{2.79$\times$/5.43$\times
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.95\textwidth]{figures/fig_stage1_lift.png}
+  \Description{Two-panel bar chart: Panel A shows monotonic out-of-sample anomaly-interval rates from quiet baseline and routine filings up to SEC 8-K Item 2.02 earnings; Panel B shows Tier-1 news lift across low-, mid-, and high-news S&P 500 stock tertiles.}
   \caption{RQ1 Empirical Resolution: (A)~Strict out-of-sample (2021--2023) materiality ladder showing monotonic lift from zero-event quiet days and routine negative controls (\texttt{Z0}, SEC Item~5.07) to Tier-1 news, RegFD, and SEC Item~2.02 earnings; (B)~Mega-cap news dilution effect showing strong Tier-1 news lift on low- and mid-coverage S\&P~500 stocks (1.73$\times$--2.00$\times$) versus saturated high-news mega-caps (0.85$\times$).}
   \label{fig:stage1_lift}
 \end{figure*}
@@ -275,6 +284,7 @@ Three takeaways stand out. First, all classical price-only econometric and TSAD 
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.95\textwidth]{figures/paper_fig3_calibration_survival.png}
+  \Description{Two-panel plot: Panel A shows the reliability diagram for LagHurdleNet and LagHurdle-Hybrid closely aligned with the diagonal; Panel B compares empirical versus predicted cumulative incidence functions across Days 1 to 10 for earnings, spillover, and quiet cohorts.}
   \caption{Calibration and Survival Fidelity (OOS 2022--2023): (A)~Reliability diagram showing low calibration error (ECE = 0.0111--0.0126) after validation temperature scaling; (B)~Empirical versus predicted Cumulative Incidence Functions $\mathrm{CIF}(k) = P(T_{\mathrm{on}}\le k)$ across SEC Item~2.02 earnings, No-Own-Event spillover, and quiet trading days.}
   \label{fig:calibration_survival}
 \end{figure*}
@@ -285,6 +295,7 @@ Figure~\ref{fig:lag_graph} illustrates the directed lag graph $G=(V,A,T)$ estima
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.95\textwidth]{figures/fig_stage3_lag_graph.png}
+  \Description{Two-panel figure: Panel A renders a circular directed graph of the top 45 learned Event-to-Anomaly edges colored by lag; Panel B shows the histogram of propagation lags from 0 to 5 trading days across all 760 edges.}
   \caption{Learned Directed Event-to-Anomaly Lag Graph $G=(V,A,T)$ fitted strictly on 2016--2020 training data: (A)~Top 45 directed edges (width = weight $A_{uv}$, color = propagation lag $\tau$); (B)~Propagation lag distribution across all 760 retained edges.}
   \label{fig:lag_graph}
 \end{figure*}
@@ -312,13 +323,14 @@ Hier: Mkt+Rewired & 0.1379 & 0.3639 & 0.0992 & 0.6650 & 0.1878 \\
 Table~\ref{tab:cohorts} and Figure~\ref{fig:hierarchical_cf} dissect cross-stock graph contributions across four critical slices:
 \begin{itemize}
   \item \textbf{Consistent point-estimate leadership:} Adding the Market Virtual Node yields a large, statistically significant jump over both \texttt{Local} ($p=0.0067$) and \texttt{Sparse Lag-Peer} ($p<0.0001$). Combining Market breadth with residual lag-aligned peer edges (\texttt{Hier Mkt+LagPeer}) achieves the highest AP on Full OOS (0.1396), Material 8-K (0.3792), and No-Own-Event Spillover (0.1020), plus best Cold-Stock AUROC (0.6715) and 3-class Direction F1 (0.4009). Under Random Forest, \texttt{Hier Mkt+LagPeer} reaches 0.1529 Range-F1 (beating \texttt{Global RF} 0.1465 and \texttt{Rewired RF} 0.1496).
-  \item \textbf{Adaptive multi-scale gating:} Figure~\ref{fig:gates} reveals that \texttt{LagHurdleNet} shifts attention toward \texttt{SIC Industry} (24.0\%) and \texttt{Lag-Aligned Peer} (25.6\%) on Own-8K days to contextualize idiosyncratic shocks against sector peers, while increasing weight on the \texttt{Market Virtual Node} (41.0--41.8\%) on quiet and spillover days.
+  \item \textbf{Adaptive multi-scale gating:} Figure~\ref{fig:gates} reveals that LagHurdleNet shifts attention toward SIC Industry (24.0\%) and Lag-Aligned Peer (25.6\%) on Own-8K days to contextualize idiosyncratic shocks against sector peers, while increasing weight on the Market Virtual Node (41.0--41.8\%) on quiet and spillover days.
   \item \textbf{Counterfactual edge masking:} Figure~\ref{fig:hierarchical_cf}B demonstrates that masking \emph{solely} the residual lag-aligned peer channel ($g^{\mathrm{peer}}_{t,v} \leftarrow \mathbf{0}$) on real OOS No-Own-Event Spillover anomalies drops predicted risk by 11.4--27.0 percentage points across textbook economic links discovered purely on 2016--2020 training data: \texttt{HD}$\to$\texttt{TGT} ($\tau=1$d, $-27.0$~pp, big-box retail), \texttt{MSFT}$\to$\texttt{APH} ($-19.8$~pp, cloud/interconnect supply chain) chaining into \texttt{APH}$\to$\texttt{IPGP} ($\tau=3$d, $-17.0$~pp), \texttt{PRU}$\to$\texttt{KEY} ($-15.6$~pp, April~2023 banking turmoil), and \texttt{GM}$\to$\texttt{F} ($-11.4$~pp, Oct~2023 UAW strike week).
 \end{itemize}
 
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.95\textwidth]{figures/paper_fig2_multiscale_gates.png}
+  \Description{Two-panel chart: Panel A shows stacked Softmax gate weights across Self, Market, SIC Industry, and Lag-Aligned Peer scales under Own-8K, Spillover, and Quiet regimes; Panel B shows the SEC SIC economic division counts of the 95 S&P 500 stocks.}
   \caption{Multi-Scale Interpretability and Industry Structure: (A)~\texttt{LagHurdleNet} learned Softmax gate weights across Own-8K, No-Own-Event Spillover, and Quiet regimes (OOS); (B)~Official SEC SIC economic division coverage of the 95-stock S\&P~500 universe.}
   \label{fig:gates}
 \end{figure*}
@@ -326,6 +338,7 @@ Table~\ref{tab:cohorts} and Figure~\ref{fig:hierarchical_cf} dissect cross-stock
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.95\textwidth]{figures/fig_stage3_hierarchical_graph.png}
+  \Description{Two-panel bar chart: Panel A compares out-of-sample AP of hierarchical graph ablations across four cohorts; Panel B shows counterfactual risk drops when masking residual lag-aligned peer edges on five real spillover cases.}
   \caption{Hierarchical Graph Ablation and Counterfactual Interpretability: (A)~OOS AP across Full Panel, Material 8-K, No-Own-Event Spillover, and 15-stock Cold-Start Transfer; (B)~Counterfactual edge masking on 5 real OOS No-Own-Event Spillover anomalies, showing probability drop when removing only the residual lag-aligned peer channel.}
   \label{fig:hierarchical_cf}
 \end{figure*}
@@ -334,13 +347,14 @@ Table~\ref{tab:cohorts} and Figure~\ref{fig:hierarchical_cf} dissect cross-stock
 Figure~\ref{fig:economic_utility} evaluates practical deployment utility across two institutional use cases:
 \begin{enumerate}
   \item \textbf{Pre-Open Risk Warning (Tail-Loss Capture):} At a 5\% daily alert budget, \texttt{LagHurdle-Hybrid} flags \textbf{18.64\%} of all anomaly intervals (\textbf{3.73$\times$} lift) and captures \textbf{18.59\%} of total realized extreme $|\mathrm{ICAR}|$ tail magnitude (\textbf{43.22\%} at a 20\% budget)---more than 2--3$\times$ the capture rate of \texttt{EWMA-GARCH} (8.71\%), \texttt{CUSUM} (6.01\%), \texttt{Lee-Mykland} (5.96\%), and \texttt{Isolation Forest} (5.92\%).
-  \item \textbf{Market-Regime Robustness (2021--2023):} \texttt{LagHurdle-Hybrid} ranks first in AP across every distinct market regime: 2021 low-volatility bull (0.0918 vs.\ DeepHit 0.0880, GARCH 0.0207), 2022 rate-hike bear (0.1362 vs.\ 0.1292), and 2023 AI/banking-crisis rally (0.1472 vs.\ 0.1347).
+  \item \textbf{Market-Regime Robustness (2021--2023):} LagHurdle-Hybrid ranks first in AP across every distinct market regime: 2021 low-volatility bull (0.0918 vs.\ DeepHit 0.0880, GARCH 0.0207), 2022 rate-hike bear (0.1362 vs.\ 0.1292), and 2023 AI/banking-crisis rally (0.1472 vs.\ 0.1347).
   \item \textbf{Directional Trading Simulation (10~bps round-trip cost):} Following AZFinText's simulated trading evaluation~\cite{schumaker2009azfintext}, we simulate long/short trades on Top-5\% predicted risk days using predicted direction $R$ over decoded intervals $[T_{\mathrm{on}}, T_{\mathrm{off}}]$. Using structural 8-K filing indicators \emph{without} parsing earnings-surprise text yields near-50\% directional hit rate (49.8\%, net $-5.6$~bps after 10~bps cost), though predicted interval holding still outperforms naive fixed 1-day ($-14.7$~bps) and fixed 10-day ($-10.5$~bps) horizons. In our dedicated 2022Q4--2023 news sub-benchmark ($n=28{,}785$), adding VADER headline sentiment raises conditional direction AUROC from 0.6065 to 0.6158, confirming that textual polarity is essential for directional alpha.
 \end{enumerate}
 
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.95\textwidth]{figures/paper_fig4_economic_utility.png}
+  \Description{Two-panel figure: Panel A plots tail-loss capture share versus pre-open alert budget for LagHurdle and baseline models; Panel B shows grouped AP bar charts across 2021 bull, 2022 bear, and 2023 turmoil regimes.}
   \caption{Economic Risk Utility and Regime Stability: (A)~Pre-open tail-loss capture curve (\% of realized extreme $|\mathrm{ICAR}|$ captured vs.\ alert budget); (B)~Consistent out-of-sample AP leadership of \texttt{LagHurdle-Hybrid} across 2021 bull, 2022 bear, and 2023 banking-turmoil regimes.}
   \label{fig:economic_utility}
 \end{figure*}
