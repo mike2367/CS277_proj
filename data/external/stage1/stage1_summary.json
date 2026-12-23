@@ -1,0 +1,15 @@
+{
+  "n_tickers": 95,
+  "n_days": 2264,
+  "base_fpr": 0.025098574245955563,
+  "base_hyst": 0.04805019012173619,
+  "base_vol": 0.03453392676906644,
+  "oos_quiet_n": 29892,
+  "oos_quiet_rate": 0.012946607788036933,
+  "oos_quiet_hyst_rate": 0.027532450153887326,
+  "oos_quiet_vol_rate": 0.014485481065167938,
+  "legacy_fpr": 0.025619673565099064,
+  "legacy_news_rate": 0.023170885278932126,
+  "clean_share_fixed": 1.0,
+  "clean_share_legacy": 1.0
+}

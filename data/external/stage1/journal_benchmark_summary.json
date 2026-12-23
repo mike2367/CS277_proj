@@ -1,0 +1,416 @@
+{
+  "elapsed_s": 313.7,
+  "main": [
+    {
+      "model": "CUSUM (SAR Changepoint)",
+      "ap": 0.06273997352732001,
+      "auroc": 0.5369979159309594,
+      "brier": NaN,
+      "ece": NaN,
+      "c_index": NaN,
+      "ibs": NaN,
+      "range_f1": NaN,
+      "dir_macro_f1": NaN,
+      "dir_cond_auroc": NaN,
+      "conditional_joint_nll": NaN,
+      "censored_duration_nll": NaN,
+      "intensity_crps": NaN
+    },
+    {
+      "model": "Lee-Mykland (2008) Jump",
+      "ap": 0.05725389127774176,
+      "auroc": 0.5128781827990236,
+      "brier": NaN,
+      "ece": NaN,
+      "c_index": NaN,
+      "ibs": NaN,
+      "range_f1": NaN,
+      "dir_macro_f1": NaN,
+      "dir_cond_auroc": NaN,
+      "conditional_joint_nll": NaN,
+      "censored_duration_nll": NaN,
+      "intensity_crps": NaN
+    },
+    {
+      "model": "EWMA-GARCH Volatility",
+      "ap": 0.05455390101904639,
+      "auroc": 0.49346004312284153,
+      "brier": NaN,
+      "ece": NaN,
+      "c_index": NaN,
+      "ibs": NaN,
+      "range_f1": NaN,
+      "dir_macro_f1": NaN,
+      "dir_cond_auroc": NaN,
+      "conditional_joint_nll": NaN,
+      "censored_duration_nll": NaN,
+      "intensity_crps": NaN
+    },
+    {
+      "model": "Global Prior",
+      "ap": 0.05278164862257477,
+      "auroc": 0.5,
+      "brier": 0.05011996712940628,
+      "ece": 0.011145444726365472,
+      "c_index": 0.5,
+      "ibs": 0.04213583376449657,
+      "range_f1": 0.07419461084304999,
+      "dir_macro_f1": 0.018238560933058087,
+      "dir_cond_auroc": 0.5,
+      "conditional_joint_nll": 2.418986597877204,
+      "censored_duration_nll": 1.4042553578642714,
+      "intensity_crps": 0.4694790035704061
+    },
+    {
+      "model": "Isolation Forest (Price)",
+      "ap": 0.061739518720525105,
+      "auroc": 0.5345267530970674,
+      "brier": NaN,
+      "ece": NaN,
+      "c_index": NaN,
+      "ibs": NaN,
+      "range_f1": NaN,
+      "dir_macro_f1": NaN,
+      "dir_cond_auroc": NaN,
+      "conditional_joint_nll": NaN,
+      "censored_duration_nll": NaN,
+      "intensity_crps": NaN
+    },
+    {
+      "model": "Competing-Risks Cox (Local)",
+      "ap": 0.1295038684987208,
+      "auroc": 0.6519710053855656,
+      "brier": 0.04888200581372583,
+      "ece": 0.021390593144122217,
+      "c_index": 0.6487402267337441,
+      "ibs": 0.040617728078710315,
+      "range_f1": 0.12569166443714058,
+      "dir_macro_f1": 0.381271517842557,
+      "dir_cond_auroc": 0.6136439554612938,
+      "conditional_joint_nll": 2.3131571517520926,
+      "censored_duration_nll": 1.4042553578642714,
+      "intensity_crps": 0.4694790035704061
+    },
+    {
+      "model": "DeepHit (Local, No Graph)",
+      "ap": 0.13032869700419963,
+      "auroc": 0.6495619304686545,
+      "brier": 0.048799267986383156,
+      "ece": 0.020396076104662517,
+      "c_index": 0.6468109692637164,
+      "ibs": 0.04080096778200105,
+      "range_f1": 0.13846957304448806,
+      "dir_macro_f1": 0.3818496920295786,
+      "dir_cond_auroc": 0.6038876369741959,
+      "conditional_joint_nll": 2.3232717514038086,
+      "censored_duration_nll": 1.2399955590565999,
+      "intensity_crps": 0.45221217897372795
+    },
+    {
+      "model": "Local (Price+8K) [HGB]",
+      "ap": 0.1248863734027428,
+      "auroc": 0.6494214539326533,
+      "brier": 0.04894535311944254,
+      "ece": 0.02012679683723476,
+      "c_index": 0.647140410559154,
+      "ibs": 0.040920254174084215,
+      "range_f1": 0.13397894054102125,
+      "dir_macro_f1": 0.38108685464324327,
+      "dir_cond_auroc": 0.585447375397667,
+      "conditional_joint_nll": 2.331271602237823,
+      "censored_duration_nll": 1.4097455655535758,
+      "intensity_crps": 0.44975930070312187
+    },
+    {
+      "model": "2-Scale: Mkt + SIC Industry [HGB]",
+      "ap": 0.1378934224913039,
+      "auroc": 0.6716877149654125,
+      "brier": 0.04836364509043097,
+      "ece": 0.013461199597683583,
+      "c_index": 0.6730222833224869,
+      "ibs": 0.040489386282182814,
+      "range_f1": 0.14726119015796338,
+      "dir_macro_f1": 0.383159020156143,
+      "dir_cond_auroc": 0.5980587221633086,
+      "conditional_joint_nll": 2.3320704205425913,
+      "censored_duration_nll": 1.4007010838239917,
+      "intensity_crps": 0.4465995715077482
+    },
+    {
+      "model": "3-Scale Control: Mkt+SIC+Rewired [HGB]",
+      "ap": 0.1390071287063223,
+      "auroc": 0.6737145024902246,
+      "brier": 0.04835438599554095,
+      "ece": 0.013674836993544322,
+      "c_index": 0.6740873585143717,
+      "ibs": 0.04048216255270372,
+      "range_f1": 0.14537132733545294,
+      "dir_macro_f1": 0.3845994400433195,
+      "dir_cond_auroc": 0.600184915164369,
+      "conditional_joint_nll": 2.3368592514549476,
+      "censored_duration_nll": 1.4027764714544813,
+      "intensity_crps": 0.44656004032009744
+    },
+    {
+      "model": "3-Scale LagHurdle-HGB (Mkt+SIC+LagPeer)",
+      "ap": 0.14003871626139047,
+      "auroc": 0.6715950128621869,
+      "brier": 0.048341220665499576,
+      "ece": 0.014010845385491435,
+      "c_index": 0.6723503028214105,
+      "ibs": 0.040468214867691685,
+      "range_f1": 0.14482780519702224,
+      "dir_macro_f1": 0.3811512385594929,
+      "dir_cond_auroc": 0.5877498674443267,
+      "conditional_joint_nll": 2.3412891613636715,
+      "censored_duration_nll": 1.4027671458541529,
+      "intensity_crps": 0.4474105410455137
+    },
+    {
+      "model": "LagHurdleNet (3-Scale Gated)",
+      "ap": 0.12987647684624185,
+      "auroc": 0.6601801210568365,
+      "brier": 0.04859461467188789,
+      "ece": 0.01108678874344512,
+      "c_index": 0.6617877738090585,
+      "ibs": 0.04069150811088968,
+      "range_f1": 0.14813242156272982,
+      "dir_macro_f1": 0.38173909678708173,
+      "dir_cond_auroc": 0.6069028366914103,
+      "conditional_joint_nll": 2.3523993492126465,
+      "censored_duration_nll": 1.2712779839833577,
+      "intensity_crps": 0.45011415022063067
+    },
+    {
+      "model": "LagHurdle-Hybrid (Ours, 3-Scale)",
+      "ap": 0.14098227089153437,
+      "auroc": 0.673059171061176,
+      "brier": 0.04825938075971267,
+      "ece": 0.012570717080471064,
+      "c_index": 0.6752560978072891,
+      "ibs": 0.04039911545264456,
+      "range_f1": 0.15564499140607715,
+      "dir_macro_f1": 0.3841123089895267,
+      "dir_cond_auroc": 0.6132761134676563,
+      "conditional_joint_nll": 2.3129218004815733,
+      "censored_duration_nll": 1.261241481475139,
+      "intensity_crps": 0.4436369907478478
+    }
+  ],
+  "econ": [
+    {
+      "model": "CUSUM (SAR Changepoint)",
+      "recall_at_5pct": 0.0710804224207961,
+      "lift_at_5pct": 1.4217608506938397,
+      "tail_capture_at_5pct": 0.06005163760967037,
+      "recall_at_10pct": 0.13525588952071488,
+      "tail_capture_at_10pct": 0.12032555828269445,
+      "tail_capture_at_20pct": 0.2367817850860997
+    },
+    {
+      "model": "Lee-Mykland (2008) Jump",
+      "recall_at_5pct": 0.06458164094232331,
+      "lift_at_5pct": 1.2917712872018312,
+      "tail_capture_at_5pct": 0.05959732659333754,
+      "recall_at_10pct": 0.11494719740048741,
+      "tail_capture_at_10pct": 0.11116686229909681,
+      "tail_capture_at_20pct": 0.22346125988101434
+    },
+    {
+      "model": "EWMA-GARCH Volatility",
+      "recall_at_5pct": 0.06336311941510966,
+      "lift_at_5pct": 1.26739824404708,
+      "tail_capture_at_5pct": 0.08705025231821582,
+      "recall_at_10pct": 0.10601137286758733,
+      "tail_capture_at_10pct": 0.14186490936492094,
+      "tail_capture_at_20pct": 0.2780485289628699
+    },
+    {
+      "model": "Global Prior",
+      "recall_at_5pct": 0.053208773354995936,
+      "lift_at_5pct": 1.064289551090817,
+      "tail_capture_at_5pct": 0.05032327354873721,
+      "recall_at_10pct": 0.1303818034118603,
+      "tail_capture_at_10pct": 0.12615547246197711,
+      "tail_capture_at_20pct": 0.28888188987549124
+    },
+    {
+      "model": "Isolation Forest (Price)",
+      "recall_at_5pct": 0.06133225020308692,
+      "lift_at_5pct": 1.2267765054558273,
+      "tail_capture_at_5pct": 0.05921502931137158,
+      "recall_at_10pct": 0.12672623883021933,
+      "tail_capture_at_10pct": 0.13031195206325233,
+      "tail_capture_at_20pct": 0.2701738506836561
+    },
+    {
+      "model": "Competing-Risks Cox (Local)",
+      "recall_at_5pct": 0.17709179528838342,
+      "lift_at_5pct": 3.5422156051572236,
+      "tail_capture_at_5pct": 0.17460161830158175,
+      "recall_at_10pct": 0.2717303005686434,
+      "tail_capture_at_10pct": 0.27288465357363867,
+      "tail_capture_at_20pct": 0.4097435331149082
+    },
+    {
+      "model": "DeepHit (Local, No Graph)",
+      "recall_at_5pct": 0.17871649065800163,
+      "lift_at_5pct": 3.5747129960302253,
+      "tail_capture_at_5pct": 0.17485891508911255,
+      "recall_at_10pct": 0.2696994313566206,
+      "tail_capture_at_10pct": 0.26590918633782684,
+      "tail_capture_at_20pct": 0.4002154565099392
+    },
+    {
+      "model": "Local (Price+8K) [HGB]",
+      "recall_at_5pct": 0.16815597075548336,
+      "lift_at_5pct": 3.363479955355712,
+      "tail_capture_at_5pct": 0.16662082684381424,
+      "recall_at_10pct": 0.2571080422420796,
+      "tail_capture_at_10pct": 0.24990553397617923,
+      "tail_capture_at_20pct": 0.3990488618028984
+    },
+    {
+      "model": "2-Scale: Mkt + SIC Industry [HGB]",
+      "recall_at_5pct": 0.17871649065800163,
+      "lift_at_5pct": 3.5747129960302253,
+      "tail_capture_at_5pct": 0.17599095093927297,
+      "recall_at_10pct": 0.27904142973192525,
+      "tail_capture_at_10pct": 0.27551391183174356,
+      "tail_capture_at_20pct": 0.422579219917215
+    },
+    {
+      "model": "3-Scale Control: Mkt+SIC+Rewired [HGB]",
+      "recall_at_5pct": 0.17952883834281072,
+      "lift_at_5pct": 3.590961691466726,
+      "tail_capture_at_5pct": 0.17649735847431844,
+      "recall_at_10pct": 0.276604386677498,
+      "tail_capture_at_10pct": 0.270176899464776,
+      "tail_capture_at_20pct": 0.4289061097987684
+    },
+    {
+      "model": "3-Scale LagHurdle-HGB (Mkt+SIC+LagPeer)",
+      "recall_at_5pct": 0.17790414297319251,
+      "lift_at_5pct": 3.558464300593724,
+      "tail_capture_at_5pct": 0.1733729651616067,
+      "recall_at_10pct": 0.27822908204711616,
+      "tail_capture_at_10pct": 0.2738486168114274,
+      "tail_capture_at_20pct": 0.4338267404456595
+    },
+    {
+      "model": "LagHurdleNet (3-Scale Gated)",
+      "recall_at_5pct": 0.17979962090441373,
+      "lift_at_5pct": 3.5963779232788933,
+      "tail_capture_at_5pct": 0.17927431002856598,
+      "recall_at_10pct": 0.2740319523422691,
+      "tail_capture_at_10pct": 0.2716817642883795,
+      "tail_capture_at_20pct": 0.4137653557558398
+    },
+    {
+      "model": "LagHurdle-Hybrid (Ours, 3-Scale)",
+      "recall_at_5pct": 0.18643379366368806,
+      "lift_at_5pct": 3.7290756026769847,
+      "tail_capture_at_5pct": 0.1859370992795977,
+      "recall_at_10pct": 0.27985377741673434,
+      "tail_capture_at_10pct": 0.27433326661282226,
+      "tail_capture_at_20pct": 0.4322040977126571
+    }
+  ],
+  "regime": [
+    {
+      "model": "EWMA-GARCH",
+      "year": 2021,
+      "ap": 0.020691834905900115,
+      "auroc": 0.44250091645809875
+    },
+    {
+      "model": "EWMA-GARCH",
+      "year": 2022,
+      "ap": 0.05635069709362061,
+      "auroc": 0.45456045005793166
+    },
+    {
+      "model": "EWMA-GARCH",
+      "year": 2023,
+      "ap": 0.052266529161742264,
+      "auroc": 0.5039742617364165
+    },
+    {
+      "model": "DeepHit (Local)",
+      "year": 2021,
+      "ap": 0.08797194706000287,
+      "auroc": 0.6773191414136716
+    },
+    {
+      "model": "DeepHit (Local)",
+      "year": 2022,
+      "ap": 0.1292110934354359,
+      "auroc": 0.6308334506964783
+    },
+    {
+      "model": "DeepHit (Local)",
+      "year": 2023,
+      "ap": 0.13466279975384693,
+      "auroc": 0.6587897184456094
+    },
+    {
+      "model": "LagHurdleNet (3-Scale)",
+      "year": 2021,
+      "ap": 0.09127566003748479,
+      "auroc": 0.6982663404013808
+    },
+    {
+      "model": "LagHurdleNet (3-Scale)",
+      "year": 2022,
+      "ap": 0.1350644344701394,
+      "auroc": 0.6630375143989973
+    },
+    {
+      "model": "LagHurdleNet (3-Scale)",
+      "year": 2023,
+      "ap": 0.13471534625181278,
+      "auroc": 0.650615457640253
+    },
+    {
+      "model": "LagHurdle-Hybrid (Ours)",
+      "year": 2021,
+      "ap": 0.09182281321831293,
+      "auroc": 0.7031556304022181
+    },
+    {
+      "model": "LagHurdle-Hybrid (Ours)",
+      "year": 2022,
+      "ap": 0.13621372934085335,
+      "auroc": 0.6662101727183578
+    },
+    {
+      "model": "LagHurdle-Hybrid (Ours)",
+      "year": 2023,
+      "ap": 0.14716745929967687,
+      "auroc": 0.6599671514804483
+    }
+  ],
+  "gates": [
+    {
+      "regime": "Own Material SEC 8-K",
+      "gate_self": 0.1488240510225296,
+      "gate_mkt": 0.3555576503276825,
+      "gate_sic_ind": 0.2400248646736145,
+      "gate_lag_peer": 0.2555934190750122
+    },
+    {
+      "regime": "No-Own-Event Peer Spillover",
+      "gate_self": 0.1906818449497223,
+      "gate_mkt": 0.4101502597332001,
+      "gate_sic_ind": 0.18839088082313538,
+      "gate_lag_peer": 0.21077704429626465
+    },
+    {
+      "regime": "Quiet Day",
+      "gate_self": 0.21070511639118195,
+      "gate_mkt": 0.41807377338409424,
+      "gate_sic_ind": 0.17245657742023468,
+      "gate_lag_peer": 0.19876454770565033
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+ticker,cik,name,sic,sic2,sic_desc
+AAPL,0000320193,Apple Inc.,3571,35,Electronic Computers
+MSFT,0000789019,MICROSOFT CORP,7372,73,Services-Prepackaged Software
+AMZN,0001018724,AMAZON COM INC,5961,59,Retail-Catalog & Mail-Order Houses
+TSLA,0001318605,"Tesla, Inc.",3711,37,Motor Vehicles & Passenger Car Bodies
+JPM,0000019617,JPMORGAN CHASE & CO,6021,60,National Commercial Banks
+XOM,0002115436,ExxonMobil Holdings Corp,2911,29,Petroleum Refining
+NVDA,0001045810,NVIDIA CORP,3674,36,Semiconductors & Related Devices
+PFE,0000078003,PFIZER INC,2834,28,Pharmaceutical Preparations
+BA,0000012927,BOEING CO,3721,37,Aircraft
+DIS,0001744489,Walt Disney Co,7990,79,Services-Miscellaneous Amusement & Recreation
+GOOGL,0001652044,Alphabet Inc.,7370,73,"Services-Computer Programming, Data Processing, Etc."
+GOOG,0001652044,Alphabet Inc.,7370,73,"Services-Computer Programming, Data Processing, Etc."
+NFLX,0001065280,NETFLIX INC,7841,78,Services-Video Tape Rental
+AMD,0000002488,ADVANCED MICRO DEVICES INC,3674,36,Semiconductors & Related Devices
+F,0000037996,FORD MOTOR CO,3711,37,Motor Vehicles & Passenger Car Bodies
+INTC,0000050863,INTEL CORP,3674,36,Semiconductors & Related Devices
+CVX,0000093410,CHEVRON CORP,2911,29,Petroleum Refining
+WMT,0000104169,Walmart Inc.,5331,53,Retail-Variety Stores
+PYPL,0001633917,"PayPal Holdings, Inc.",7389,73,"Services-Business Services, NEC"
+COST,0000909832,COSTCO WHOLESALE CORP /NEW,5331,53,Retail-Variety Stores
+SBUX,0000829224,STARBUCKS CORP,5810,58,Retail-Eating & Drinking Places
+GM,0001467858,General Motors Co,3711,37,Motor Vehicles & Passenger Car Bodies
+JNJ,0000200406,JOHNSON & JOHNSON,2834,28,Pharmaceutical Preparations
+VZ,0000732712,VERIZON COMMUNICATIONS INC,4813,48,Telephone Communications (No Radiotelephone)
+BLK,0002012383,"BlackRock, Inc.",6211,62,"Security Brokers, Dealers & Flotation Companies"
+SPY,0000884394,SPDR S&P 500 ETF TRUST,,,
+DAL,0000027904,"DELTA AIR LINES, INC.",4512,45,"Air Transportation, Scheduled"
+T,0000732717,AT&T INC.,4813,48,Telephone Communications (No Radiotelephone)
+BAC,0000070858,BANK OF AMERICA CORP /DE/,6021,60,National Commercial Banks
+C,0000831001,CITIGROUP INC,6021,60,National Commercial Banks
+CRM,0001108524,"Salesforce, Inc.",7372,73,Services-Prepackaged Software
+MCD,0000063908,MCDONALDS CORP,5812,58,Retail-Eating  Places
+ABBV,0001551152,AbbVie Inc.,2834,28,Pharmaceutical Preparations
+AVGO,0001730168,Broadcom Inc.,3674,36,Semiconductors & Related Devices
+AAL,0000006201,American Airlines Group Inc.,4512,45,"Air Transportation, Scheduled"
+HD,0000354950,"HOME DEPOT, INC.",5211,52,Retail-Lumber & Other Building Materials Dealers
+TGT,0000027419,TARGET CORP,5331,53,Retail-Variety Stores
+KO,0000021344,COCA COLA CO,2080,20,Beverages
+OXY,0000797468,OCCIDENTAL PETROLEUM CORP /DE/,1311,13,Crude Petroleum & Natural Gas
+QCOM,0000804328,QUALCOMM INC/DE,3663,36,Radio & Tv Broadcasting & Communications Equipment
+KEY,0000091576,KEYCORP /NEW/,6021,60,National Commercial Banks
+OMC,0000029989,OMNICOM GROUP INC.,7311,73,Services-Advertising Agencies
+NDAQ,0001120193,"NASDAQ, INC.",6200,62,"Security & Commodity Brokers, Dealers, Exchanges & Services"
+SYY,0000096021,SYSCO CORP,5140,51,Wholesale-Groceries & Related Products
+TFC,0000092230,TRUIST FINANCIAL CORP,6021,60,National Commercial Banks
+SPG,0001063761,SIMON PROPERTY GROUP INC.,6798,67,Real Estate Investment Trusts
+PRU,0001137774,PRUDENTIAL FINANCIAL INC,6311,63,Life Insurance
+WDC,0000106040,WESTERN DIGITAL CORP,3572,35,Computer Storage Devices
+CL,0000021665,COLGATE PALMOLIVE CO,2844,28,"Perfumes, Cosmetics & Other Toilet Preparations"
+TROW,0001113169,PRICE T ROWE GROUP INC,6282,62,Investment Advice
+ADP,0000008670,AUTOMATIC DATA PROCESSING INC,7374,73,Services-Computer Processing & Data Preparation
+WMB,0000107263,"WILLIAMS COMPANIES, INC.",4922,49,Natural Gas Transmission
+USB,0000036104,US BANCORP \DE\,6021,60,National Commercial Banks
+ROST,0000745732,"ROSS STORES, INC.",5651,56,Retail-Family Clothing Stores
+AZO,0000866787,AUTOZONE INC,5531,55,Retail-Auto & Home Supply Stores
+TT,0001466258,Trane Technologies plc,3822,38,Auto Controls For Regulating Residential & Comml Environments
+WM,0000823768,WASTE MANAGEMENT INC,4953,49,Refuse Systems
+MCHP,0000827054,MICROCHIP TECHNOLOGY INC,3674,36,Semiconductors & Related Devices
+VFC,0000103379,V F CORP,2320,23,"Men's & Boys' Furnishgs, Work Clothg, & Allied Garments"
+ARE,0001035443,"ALEXANDRIA REAL ESTATE EQUITIES, INC.",6798,67,Real Estate Investment Trusts
+BDX,0000010795,BECTON DICKINSON & CO,3841,38,Surgical & Medical Instruments & Apparatus
+UA,0001336917,"Under Armour, Inc.",2300,23,Apparel & Other Finishd Prods of  Fabrics & Similar Matl
+STZ,0000016918,"CONSTELLATION BRANDS, INC.",2080,20,Beverages
+FIS,0001136893,"Fidelity National Information Services, Inc.",7389,73,"Services-Business Services, NEC"
+BSX,0000885725,BOSTON SCIENTIFIC CORP,3841,38,Surgical & Medical Instruments & Apparatus
+WYNN,0001174922,WYNN RESORTS LTD,7011,70,Hotels & Motels
+CBOE,0001374310,"Cboe Global Markets, Inc.",6200,62,"Security & Commodity Brokers, Dealers, Exchanges & Services"
+ETR,0000065984,ENTERGY CORP /DE/,4911,49,Electric Services
+LYV,0001335258,"Live Nation Entertainment, Inc.",7900,79,Services-Amusement & Recreation Services
+FOXA,0001754301,Fox Corp,4833,48,Television Broadcasting Stations
+LKQ,0001065696,LKQ CORP,5010,50,Wholesale-Motor Vehicles & Motor Vehicle Parts & Supplies
+J,0000052988,JACOBS SOLUTIONS INC.,1600,16,Heavy Construction Other Than Bldg Const - Contractors
+ROL,0000084839,ROLLINS INC,7340,73,Services-To Dwellings & Other Buildings
+WST,0000105770,WEST PHARMACEUTICAL SERVICES INC,3841,38,Surgical & Medical Instruments & Apparatus
+FFIV,0001048695,"F5, INC.",3576,35,Computer Communications Equipment
+FTV,0001659166,Fortive Corp,3823,38,"Industrial Instruments For Measurement, Display, and Control"
+AEP,0000004904,AMERICAN ELECTRIC POWER CO INC,4911,49,Electric Services
+TDG,0001260221,TransDigm Group INC,3728,37,"Aircraft Parts & Auxiliary Equipment, NEC"
+PNR,0000077360,PENTAIR plc,3550,35,Special Industry Machinery (No Metalworking Machinery)
+FLS,0000030625,FLOWSERVE CORP,3561,35,Pumps & Pumping Equipment
+UHS,0000352915,UNIVERSAL HEALTH SERVICES INC,8062,80,"Services-General Medical & Surgical Hospitals, NEC"
+AOS,0000091142,SMITH A O CORP,3630,36,Household Appliances
+AVY,0000008818,Avery Dennison Corp,2670,26,Converted Paper & Paperboard Prods (No Contaners/Boxes)
+PNW,0000764622,PINNACLE WEST CAPITAL CORP,4911,49,Electric Services
+PRGO,0001585364,PERRIGO Co plc,2834,28,Pharmaceutical Preparations
+NVR,0000906163,NVR INC,1531,15,Operative Builders
+SNA,0000091440,Snap-on Inc,3420,34,"Cutlery, Handtools & General Hardware"
+CPRT,0000900075,COPART INC,5500,55,Retail-Auto Dealers & Gasoline Stations
+STE,0001757898,STERIS plc,3842,38,"Orthopedic, Prosthetic & Surgical Appliances & Supplies"
+ESS,0000920522,"ESSEX PROPERTY TRUST, INC.",6798,67,Real Estate Investment Trusts
+KLAC,0000319201,KLA CORP,3827,38,Optical Instruments & Lenses
+APH,0000820313,AMPHENOL CORP /DE/,3678,36,Electronic Connectors
+WAT,0001000697,WATERS CORP /DE/,3826,38,Laboratory Analytical Instruments
+APA,0001841666,APA Corp,1311,13,Crude Petroleum & Natural Gas
+VNO,0000899689,VORNADO REALTY TRUST,6798,67,Real Estate Investment Trusts
+MHK,0000851968,MOHAWK INDUSTRIES INC,2273,22,Carpets & Rugs
+RMD,0000943819,RESMED INC,3841,38,Surgical & Medical Instruments & Apparatus
+IPGP,0001111928,IPG PHOTONICS CORP,3674,36,Semiconductors & Related Devices
+LNT,0000352541,ALLIANT ENERGY CORP,4931,49,Electric & Other Services Combined
+SBAC,0001034054,SBA COMMUNICATIONS CORP,6798,67,Real Estate Investment Trusts
