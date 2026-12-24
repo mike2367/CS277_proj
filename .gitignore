@@ -4,7 +4,9 @@ data/*
 data/external/*
 !data/external/stage1/
 data/external/stage1/prices_raw/
-data/external/stage1/sp500_daily_ratios_20yrs.zip
+*.zip
+data/external/stage1/*_cache.npz
+data/external/stage1/*_summary.json
 demo/data/
 
 # experiment output and credentials
@@ -23,6 +25,17 @@ docs/prompts/
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
+.pytest_cache/
+
+# Local LaTeX build files
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.log
+report/*.out
+report/*.fls
+report/*.fdb_latexmk
+report/*.synctex.gz
 
 # editor / os
 .DS_Store

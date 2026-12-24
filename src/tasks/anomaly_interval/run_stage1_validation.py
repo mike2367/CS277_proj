@@ -4,7 +4,7 @@
    - Corpus A: Official SEC Form 8-K material disclosures (exact UTC acceptance timestamps + Item codes).
    - Corpus B: S&P 500 financial news (`sp500_news_290k_articles.csv`, intraday ET timestamps + 21-code extractor).
 3. Directly compares Legacy (delayed + unfiltered placebo) vs Fixed (inclusive + train-only material-placebo
-   + hysteresis + volatility channel) protocols and writes `docs/stage1_lift_validation.md`.
+   + hysteresis + volatility channel) protocols in the exploratory output directory.
 """
 from __future__ import annotations
 
@@ -29,8 +29,9 @@ from src.tasks.anomaly_interval.labels import (
 )
 
 DATA_DIR = REPO / "data" / "external" / "stage1"
-REPORT_MD = REPO / "docs" / "stage1_lift_validation.md"
-SUMMARY_JSON = DATA_DIR / "stage1_summary.json"
+EXPLORATORY = REPO / "output" / "exploratory"
+REPORT_MD = EXPLORATORY / "stage1_lift_validation.md"
+SUMMARY_JSON = EXPLORATORY / "stage1_summary.json"
 
 
 def _two_prop_p(k1: int, n1: int, p0: float) -> float:
@@ -64,7 +65,7 @@ def map_8k_item_category(items_str: str) -> tuple[str, str]:
 def build_huber_panels(prices_csv: Path, est: int = 120, gap: int = 3, *,
                        universe: list[str] | None = None) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Build rolling 120d Huber + Patell + Boehmer SAR and AR panels (cached to CSV/NPZ)."""
-    cache_npz = DATA_DIR / "huber_panels_cache.npz"
+    cache_npz = EXPLORATORY / "huber_panels_cache.npz"
     p = pd.read_csv(prices_csv)
     p["date"] = pd.to_datetime(p["date"])
     adj = p.pivot(index="date", columns="ticker", values="adj_close").sort_index()
@@ -141,6 +142,7 @@ def build_huber_panels(prices_csv: Path, est: int = 120, gap: int = 3, *,
     ar_df = pd.DataFrame(ar, index=cal, columns=tickers)
 
     if use_cache:
+        EXPLORATORY.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(cache_npz, sar=sar.to_numpy(), ar=ar_df.to_numpy(), tickers=np.array(tickers), dates=cal.to_numpy())
     print(f"[huber] estimated {sar.shape} panels in {time.time() - t0_wall:.1f}s (SAR std={sar.stack().std():.3f})")
     return sar, ar_df, ret
@@ -490,6 +492,7 @@ def main():
         to_md_table(tbl_news_codes),
         "",
     ]
+    EXPLORATORY.mkdir(parents=True, exist_ok=True)
     REPORT_MD.write_text("\n".join(md), encoding="utf-8")
     print("\n".join(md))
 

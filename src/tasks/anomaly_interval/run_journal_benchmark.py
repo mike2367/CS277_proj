@@ -1,4 +1,4 @@
-"""Reproduce the v2 benchmark. Run from the repository root with python -m."""
+"""Reproduce the LagHurdle benchmark. Run from the repository root with python -m."""
 from __future__ import annotations
 
 import argparse
@@ -138,7 +138,7 @@ def fit(out):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path,
-                        default=REPO / "output" / ("laghurdle_v2_" + datetime.now().strftime("%Y%m%d_%H%M%S")))
+                        default=REPO / "output" / ("laghurdle_" + datetime.now().strftime("%Y%m%d_%H%M%S")))
     parser.add_argument("--fit-only", action="store_true")
     args = parser.parse_args()
     print("Output:", args.out, flush=True)

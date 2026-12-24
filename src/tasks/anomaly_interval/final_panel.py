@@ -1,4 +1,4 @@
-"""Training-defined issuer universe, aligned panel and signal blocks for report v2."""
+"""Training-defined issuer universe, aligned panel and signal blocks for the final report."""
 from pathlib import Path
 import hashlib
 

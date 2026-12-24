@@ -1,4 +1,4 @@
-"""Evaluate the saved report-v2 forecasts without retraining or changing the test population."""
+"""Evaluate the saved forecasts without retraining or changing the test population."""
 from __future__ import annotations
 
 import argparse
@@ -276,6 +276,12 @@ def evaluate(out: Path):
                 r["temperature"] = float(t["temperature"])
             if "seed_scores" in t:
                 results["seeds"][name] = [average_precision_score(y, x) for x in t["seed_scores"]]
+            if name == "net":
+                results["gates"] = {}
+                for cohort, mask in (("Earnings", te.has_own_8k_earn),
+                                     ("Other filing", te.has_own_8k & ~te.has_own_8k_earn),
+                                     ("No filing", ~te.has_own_8k)):
+                    results["gates"][cohort] = t["gates"][mask.to_numpy()].mean(axis=0)
             # Conditional onset masses sum to one. Reattach calibrated occurrence only once.
             cif = pt[:, None] * np.cumsum(t["joint"].reshape(len(y), 10, 2).sum(axis=2), axis=1)
             np.testing.assert_allclose(cif[:, -1], pt, atol=1e-6)

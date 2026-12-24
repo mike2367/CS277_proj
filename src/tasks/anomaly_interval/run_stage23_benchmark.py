@@ -6,7 +6,7 @@
   3-class Direction Macro-F1, Conditional Direction AUROC, Joint NLL, Censored Duration NLL,
   Intensity CRPS, 20-day Block Bootstrap 95% CIs, Affected-Set F1, Cold-Stock Transfer,
   and News-Sentiment Direction Incremental Benchmark.
-- Outputs `docs/stage23_benchmark_report.md` and 3 figures under `docs/figures/`.
+- Writes exploratory results outside the final report directories.
 """
 from __future__ import annotations
 
@@ -58,8 +58,8 @@ from src.tasks.anomaly_interval.run_stage1_validation import (
     make_labeler,
 )
 
-FIG_DIR = REPO / "docs" / "figures"
-REPORT_MD = REPO / "docs" / "stage23_benchmark_report.md"
+FIG_DIR = REPO / "output" / "exploratory" / "figures"
+REPORT_MD = FIG_DIR.parent / "stage23_benchmark_report.md"
 
 
 # ---------- 1. Unified Panel Builder (zero look-ahead) ----------
@@ -596,67 +596,6 @@ def evaluate_arm(df_va, p_va, pred_va, df_te, p_te, pred_te, rank_only: bool = F
 
 # ---------- 3. Visualization Helpers ----------
 
-def plot_stage1_lift(stage1_dir: Path, out_png: Path):
-    """Plot SEC 8-K + S&P 500 News Lift & News-Density contrast (answers Advisor Point 4)."""
-    FIG_DIR.mkdir(parents=True, exist_ok=True)
-    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.6), dpi=220)
-
-    # Panel A: Stratified anomaly rate (OOS 2021-2023)
-    labels = [
-        "OOS Quiet\n(Zero Event)",
-        "News Z0\n(Noise)",
-        "News Tier 2\n(Corporate)",
-        "News Tier 1\n(Material)",
-        "SEC 8-K\nItem 5.07\n(Routine)",
-        "SEC 8-K\nItem 7.01\n(RegFD)",
-        "SEC 8-K\nItem 2.02\n(Earnings)",
-    ]
-    single_vals = [1.29, 2.13, 2.79, 3.73, 1.48, 6.73, 14.50]
-    hyst_vals = [2.75, 4.17, 5.06, 6.93, 2.95, 11.62, 27.14]
-    x = np.arange(len(labels))
-    w = 0.37
-    b1 = axes[0].bar(x - w / 2, single_vals, width=w, label="Single Threshold (θ, ℓ≥2)", color="#2b5c8f")
-    b2 = axes[0].bar(x + w / 2, hyst_vals, width=w, label="Dual-Threshold Hysteresis", color="#e07a5f")
-    axes[0].axhline(2.51, ls="--", color="#2b5c8f", lw=1.0, alpha=0.7, label="Train Quiet Placebo (2.51%)")
-    axes[0].set_xticks(x)
-    axes[0].set_xticklabels(labels, fontsize=8)
-    axes[0].set_ylabel("Anomaly Interval Rate (%)")
-    axes[0].set_title("A. Materiality Ladder vs Quiet Baseline (OOS 2021–2023)")
-    axes[0].legend(fontsize=7.5, loc="upper left")
-    axes[0].grid(axis="y", alpha=0.25)
-    for bar in b1:
-        h = bar.get_height()
-        axes[0].text(bar.get_x() + bar.get_width() / 2, h + 0.35, f"{h:.1f}%", ha="center", va="bottom", fontsize=7)
-    for bar in b2:
-        h = bar.get_height()
-        axes[0].text(bar.get_x() + bar.get_width() / 2, h + 0.35, f"{h:.1f}%", ha="center", va="bottom", fontsize=7)
-
-    # Panel B: News-Density Dilution Effect
-    buckets = ["Low-News\n(32 S&P 500)", "Mid-News\n(31 S&P 500)", "High-News\n(32 Mega-Caps)"]
-    z0_r = [1.86, 2.65, 2.03]
-    t1_r = [4.96, 4.27, 2.20]
-    t1_h = [9.49, 7.19, 4.65]
-    xb = np.arange(len(buckets))
-    w2 = 0.25
-    axes[1].bar(xb - w2, z0_r, width=w2, label="Z0 Noise (Single)", color="#9aa5b1")
-    axes[1].bar(xb, t1_r, width=w2, label="Tier-1 News (Single)", color="#2b5c8f")
-    axes[1].bar(xb + w2, t1_h, width=w2, label="Tier-1 News (Hysteresis)", color="#e07a5f")
-    axes[1].axhline(2.51, ls="--", color="#444", lw=1.0, alpha=0.6)
-    axes[1].set_xticks(xb)
-    axes[1].set_xticklabels(buckets, fontsize=8.5)
-    axes[1].set_ylabel("Anomaly Interval Rate (%)")
-    axes[1].set_title("B. Mega-Cap News Dilution Explains 10-Stock Demo")
-    axes[1].legend(fontsize=8)
-    axes[1].grid(axis="y", alpha=0.25)
-    for i, (v1, v2) in enumerate(zip(t1_r, t1_h)):
-        axes[1].text(i, v1 + 0.2, f"{v1:.2f}%", ha="center", va="bottom", fontsize=7.5)
-        axes[1].text(i + w2, v2 + 0.2, f"{v2:.2f}%", ha="center", va="bottom", fontsize=7.5)
-
-    plt.tight_layout()
-    fig.savefig(out_png, bbox_inches="tight")
-    plt.close(fig)
-
-
 def plot_lag_graph(A_graph: np.ndarray, T_graph: np.ndarray, tickers: list[str], out_png: Path):
     """Plot circular top-edge Event-to-Anomaly Lag Graph G=(V, A, T) + Lag distribution."""
     FIG_DIR.mkdir(parents=True, exist_ok=True)
@@ -951,7 +890,6 @@ def main():
         news_rows.append(mn)
 
     # ---------- Generate Figures ----------
-    plot_stage1_lift(DATA_DIR, FIG_DIR / "fig_stage1_lift.png")
     plot_lag_graph(panel["A_graph"], panel["T_graph"], panel["tickers"], FIG_DIR / "fig_stage3_lag_graph.png")
     plot_ablation_bars(
         [r for r in full_results if r["arm"] in slice_arms],
@@ -1001,9 +939,8 @@ def main():
         to_md(df_news),
         "",
         "## 8. 生成图表",
-        "- `docs/figures/fig_stage1_lift.png`：SEC 8-K + S&P 500 新闻分层 Lift 与大盘股新闻稀释效应图",
-        "- `docs/figures/fig_stage3_lag_graph.png`：学习得到的有向事件→异常滞后依赖图 $G=(V, A, T)$ 与滞后分布",
-        "- `docs/figures/fig_stage3_ablation.png`：全量 OOS 与 No-Own-Event Spillover 切片特征/图消融对比",
+        "- `figures/fig_stage3_lag_graph.png`：学习得到的有向事件→异常滞后依赖图 $G=(V, A, T)$ 与滞后分布",
+        "- `figures/fig_stage3_ablation.png`：全量 OOS 与 No-Own-Event Spillover 切片特征/图消融对比",
         "",
     ]
     REPORT_MD.write_text("\n".join(md), encoding="utf-8")

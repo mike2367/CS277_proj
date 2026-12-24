@@ -46,7 +46,7 @@ from src.tasks.anomaly_interval.run_stage23_benchmark import (
     to_md,
 )
 
-REPORT_MD = REPO / "docs" / "stage3_hierarchical_graph_report.md"
+REPORT_MD = FIG_DIR.parent / "stage3_hierarchical_graph_report.md"
 OUT_FIG = FIG_DIR / "fig_stage3_hierarchical_graph.png"
 
 
@@ -363,7 +363,7 @@ def main():
         to_md(df_cases),
         "",
         "## 9. 新增主图",
-        "- `docs/figures/fig_stage3_hierarchical_graph.png`：四大切片分层图消融对比 + 真实 OOS 反事实删边案例",
+        "- `figures/fig_stage3_hierarchical_graph.png`：四大切片分层图消融对比 + 真实 OOS 反事实删边案例",
         "",
     ]
     REPORT_MD.write_text("\n".join(md), encoding="utf-8")

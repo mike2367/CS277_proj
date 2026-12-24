@@ -1,5 +1,6 @@
-"""Regression checks for the offline v2 protocol, independent of private CMIN-US files."""
+"""Regression checks for the offline benchmark, independent of private CMIN-US files."""
 import json
+import re
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -12,6 +13,7 @@ from src.tasks.anomaly_interval.final_evaluation import (
     bootstrap_ap, clean_json, daily_top_k, event_set_evaluation, isolated_events, next_close_check,
 )
 from src.tasks.anomaly_interval.final_panel import FILINGS, PRICES, select_issuers
+from src.tasks.anomaly_interval.final_figures import PLOTS
 from src.tasks.anomaly_interval.final_sensitivity import detect
 from src.tasks.anomaly_interval.labels import runs_hysteresis
 from src.tasks.anomaly_interval.labels.evaluation import block_bootstrap_diff
@@ -20,6 +22,18 @@ from src.tasks.anomaly_interval.run_journal_benchmark import mixture
 from src.tasks.anomaly_interval.run_stage1_validation import aligned_headlines, load_sec_8k_events
 from src.tasks.anomaly_interval.run_stage23_benchmark import flatten_split
 from src.utils.paths import REPO
+
+
+class ReportTests(unittest.TestCase):
+    def test_figures_match_report_and_docs(self):
+        source = (REPO / "report/main.tex").read_text(encoding="utf-8")
+        names = set(re.findall(r"\\includegraphics(?:\[.*?\])?\{figures/([^}]+)\}", source))
+        self.assertEqual(names, {name + ".png" for name in PLOTS})
+        for folder in ("docs", "report"):
+            self.assertEqual(names, {p.name for p in (REPO / folder / "figures").glob("*.png")})
+        for name in names:
+            file = Path("figures") / name
+            self.assertTrue((REPO / "docs" / file).read_bytes() == (REPO / "report" / file).read_bytes(), name)
 
 
 class CalendarTests(unittest.TestCase):
@@ -46,7 +60,7 @@ class CalendarTests(unittest.TestCase):
         self.assertEqual(t.max()+9, len(cal)-1)
 
     def test_edgar_cross_check_and_study_end(self):
-        checks = pd.read_csv(REPO / "report/v2/edgar_checks.csv", dtype=str)
+        checks = pd.read_csv(REPO / "report/edgar_checks.csv", dtype=str)
         cal = pd.DatetimeIndex(pd.read_csv(PRICES, usecols=["date"]).date.unique()).sort_values()
         sec = load_sec_8k_events(FILINGS, cal, list(checks.ticker), "2020-12-31").set_index("canonical_id")
         self.assertEqual(len(checks), 18)

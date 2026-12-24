@@ -1,384 +1,332 @@
-%% ACM Proceedings Format (sigconf) — CS277 Final Course Project Report
-%% Template reference: https://www.acm.org/publications/proceedings-template
-%% Structure inspired by: Schumaker & Chen (2009), "The AZFinText System" (ACM TOIS)
 \documentclass[sigconf,nonacm]{acmart}
-
-\usepackage{amsmath,amsthm}
+\usepackage{amsmath}
 \usepackage{booktabs}
-\usepackage{graphicx}
-\usepackage{multirow}
-\usepackage{subcaption}
 \usepackage{balance}
 \usepackage{microtype}
+\settopmatter{printacmref=false}
+\setcopyright{none}
+\pagestyle{plain}
 \emergencystretch=1.5em
-
-\newtheorem{proposition}{Proposition}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\risk}{\widehat{p}}
+\newcommand{\NA}{\textemdash}
 
 \begin{document}
-
-\title{LagHurdle: Placebo-Calibrated Anomaly-Interval and Cross-Stock Spillover Forecasting from Corporate Disclosures and Financial News}
-
+\title[Forecasting Abnormal Return Intervals]{LagHurdle: Forecasting Abnormal Return Intervals\texorpdfstring{\\}{ }from Corporate Disclosures}
+\subtitle{CS277 Final Project Report}
 \author{CS277 Project Team}
-\authornote{Course Final Project Report for CS277, ShanghaiTech University. Replace with individual student names and IDs before submission.}
-\affiliation{%
-  \institution{School of Information Science and Technology, ShanghaiTech University}
-  \city{Shanghai}
-  \country{China}
-}
-\email{cs277-team@shanghaitech.edu.cn}
-
+\affiliation{\institution{ShanghaiTech University}\city{Shanghai}\country{China}}
 \renewcommand{\shortauthors}{CS277 Project Team}
 
 \begin{abstract}
-Forecasting how equity markets digest breaking financial news and corporate disclosures has long been framed either as fixed-horizon next-day stock movement classification---forcing every headline into a noisy binary return label despite pervasive right-censoring and multi-day absorption---or as post-hoc time-series anomaly detection (TSAD), which flags abnormal segments only after price trajectories unfold. Building upon empirical financial event studies, breaking-news prediction systems such as AZFinText, competing-risks survival analysis, and relational graph learning, we formalize \emph{Ex-ante Event-Driven Anomaly-Interval and Spillover Forecasting}: at market open ($t$, 09:30~ET), given strictly pre-open corporate disclosures, historical market states, and multi-scale economic relations, predict whether a stock enters a statistically significant abnormal-return interval $[T_{\mathrm{on}}, T_{\mathrm{off}}] \subseteq \{1,\dots,H\}$, its competing-risks onset and direction $R \in \{+,-\}$, right-censored duration, peak intensity, and cross-stock affected set $\mathcal{E}_i$.
-
-First, we diagnose a critical measurement pitfall in event-driven financial benchmarks: evaluating delayed post-announcement windows (\texttt{Day 1..H}) on high-news mega-caps with contaminated placebo pools collapses apparent event anomaly rates to the random baseline (2.32\% vs.\ 2.56\%, Lift 0.90$\times$). Correcting window alignment (\texttt{Day 0..H-1} inclusive of the first tradable session), enforcing train-only material-event placebo exclusion, and introducing dual-threshold hysteresis exposes a sharp materiality ladder across 95 S\&P~500 stocks (2015--2023, 2,264 trading days): out-of-sample anomaly rates climb from \textbf{1.29\%} on zero-event quiet days and \textbf{1.48\%} on routine SEC Form~8-K Item~5.07 shareholder votes (built-in negative control) to \textbf{3.73\%} on Tier-1 news ($p=2.61\times 10^{-10}$), \textbf{6.73\%} on SEC Item~7.01 RegFD ($p=1.08\times 10^{-6}$), and \textbf{14.50\%} (\textbf{11.2$\times$} OOS quiet lift; \textbf{27.14\%} under hysteresis, $p<10^{-12}$) on SEC Form~8-K Item~2.02 earnings disclosures.
-
-Second, we design the \textbf{LagHurdle} system, uniting (i)~a \emph{three-scale orthogonal economic graph decomposition} separating systematic market breadth (Market Virtual Node), official SEC SIC industry residual contagion, and a train-estimated directed Event-to-Anomaly lag graph $G=(V, A, T)$; and (ii)~\textbf{LagHurdleNet}, a context-gated competing-risks discrete-time survival and interval hurdle network trained with exact competing-risks likelihood, right-censored duration survival likelihood, differentiable discrete CRPS intensity loss, and validation temperature scaling. On untouched 2022--2023 out-of-sample evaluation ($n=46{,}645$ stock-days), our calibrated \textbf{LagHurdle-Hybrid} outperforms classical econometric (\texttt{EWMA-GARCH}, \texttt{Lee-Mykland}), TSAD (\texttt{CUSUM}, \texttt{Isolation Forest}), survival (\texttt{Competing-Risks Cox}, \texttt{DeepHit}), and single-scale baselines across AP (\textbf{0.1410} vs.\ 0.0546--0.1303), time-dependent C-index (\textbf{0.6753}), Integrated Brier Score (\textbf{0.0404}), Tatbul Range-F1 (\textbf{0.1556}), calibration (ECE = \textbf{0.0126}), and pre-open risk-alert utility (\textbf{18.59\%} of total extreme $|\mathrm{ICAR}|$ tail loss captured at a 5\% alert budget, \textbf{3.73$\times$} lift). We also report matched topology controls (\texttt{Rewired}, \texttt{Static no-$T$}, \texttt{Global}), counterfactual edge-masking case studies uncovering real peer cascades (\texttt{HD}$\to$\texttt{TGT}, \texttt{MSFT}$\to$\texttt{APH}$\to$\texttt{IPGP}, \texttt{GM}$\to$\texttt{F}), and honest negative results delineating structural risk warning from text-dependent directional alpha.
+At each market open, which stocks are likely to enter an unusually large return interval, and how long might it last? We study 87 US issuers using time-stamped regulatory filings and daily prices. We define an interval by comparing a stock's cumulative abnormal returns with its own historical distribution. On 42,804 stock-days in 2022--2023, 5.20\% meet this definition. Adding filing indicators to a price model raises average precision from 0.0726 to 0.1272. Aggregating information from the other issuers raises it to 0.1372. Learning directed links and delays between firms yields no clear further gain. A hybrid of boosted trees and a gated competing-risks network achieves average precision of 0.1368 and the highest observed interval F1 of 0.1549. At four alerts per session, it identifies 17.51\% of positive stock-days. These forecasts concentrate risk, but endpoint uncertainty, calibration drift and weak directional accuracy limit their use.
 \end{abstract}
 
-\begin{CCSXML}
-<ccs2012>
- <concept>
-  <concept_id>10002951.10003227.10003351</concept_id>
-  <concept_desc>Information systems~Data mining</concept_desc>
-  <concept_significance>500</concept_significance>
- </concept>
- <concept>
-  <concept_id>10010147.10010257.10010293</concept_id>
-  <concept_desc>Computing methodologies~Machine learning approaches</concept_desc>
-  <concept_significance>500</concept_significance>
- </concept>
- <concept>
-  <concept_id>10010405.10010455.10010460</concept_id>
-  <concept_desc>Applied computing~Economics</concept_desc>
-  <concept_significance>300</concept_significance>
- </concept>
-</ccs2012>
-\end{CCSXML}
-
-\ccsdesc[500]{Information systems~Data mining}
-\ccsdesc[500]{Computing methodologies~Machine learning approaches}
-\ccsdesc[300]{Applied computing~Economics}
-
-\keywords{Financial Event Study, Anomaly Interval Forecasting, Competing-Risks Survival Analysis, Lag-Aware Dependency Graph, SEC Form 8-K, Spillover Risk Warning}
-
+\keywords{event studies, anomaly intervals, competing risks, financial networks, calibration}
 \maketitle
+\pagestyle{plain}
+\raggedbottom
 
-% =========================================================================
 \section{Introduction}
-\label{sec:intro}
+Netflix and Apple both filed earnings information after the close in January 2022. At the next open our model assigned each stock about a 30\% probability of an abnormal return interval. Netflix subsequently crossed its historical threshold and stayed in the interval for seven sessions. Apple never crossed its threshold. These cases illustrate a practical forecasting problem. A disclosure can identify when to pay attention even when its direction and the duration of any response remain uncertain.
 
-Understanding and anticipating how equity prices react to breaking financial news and corporate disclosures has fascinated financial economists and computer scientists for decades. Following the classical dichotomy outlined in foundational financial text-mining systems such as AZFinText~\cite{schumaker2009azfintext}, market prediction rests on two competing philosophies: \emph{technical analysis}, which extrapolates patterns from historical price and volume trajectories, and \emph{fundamental analysis}, which extracts value-relevant signals from earnings releases, regulatory filings, and breaking news. Under the semi-strong form of the Efficient Market Hypothesis (EMH)~\cite{fama1970efficient}, public disclosures should be instantaneously impounded into prices. Yet extensive empirical research on Event Studies~\cite{ball1968empirical}, Post-Earnings Announcement Drift (PEAD)~\cite{bernard1989post}, media-driven underreaction~\cite{tetlock2007giving}, and supply-chain lead-lag contagion~\cite{cohen2008economic} demonstrates that material information shocks often unfold over multi-day abnormal-return windows and ripple across economically linked firms.
+We ask three questions. First, how much information do pre-open filings add to recent returns and volatility? Second, does it matter \emph{which} other companies filed, or does the overall concentration of disclosures convey most of the signal? Third, how well can a model estimate the timing, size and cross-sectional extent of a response once it identifies an elevated risk?
 
-Despite this well-established economic mechanism, modern machine-learning research on event-driven finance exhibits a persistent structural gap between two disjoint paradigms:
-\begin{enumerate}
-  \item \textbf{Fixed-Horizon Stock Movement Prediction}~\cite{schumaker2009azfintext,ding2015deep,xu2018stock,luo2023cmin} forces every news article into a fixed-horizon (typically $t+1$ or $+20$-minute) directional label. In daily corporate-news corpora, however, over 95\% of routine headlines trigger no statistically distinguishable abnormal return (severe \emph{right-censoring}), while genuine shocks exhibit heterogeneous onset delays spanning Days 1--9 and multi-day persistence.
-  \item \textbf{Time-Series Anomaly Detection (TSAD)}~\cite{page1954continuous,liu2008isolation,tatbul2018precision} targets abnormal intervals directly, but operates \emph{post-hoc} on already-realized price curves rather than forecasting anomaly windows \emph{ex-ante} at the moment an event arrives.
-  \item \textbf{Financial Graph Learning}~\cite{feng2019temporal,sawhney2021fast} models inter-stock dependencies via static industry or correlation graphs, yet rarely tests whether learned pairwise topology actually beats degree-preserving rewired graphs or global cross-sectional market pooling, nor explicitly encodes asymmetric propagation lags $T_{uv}$.
-\end{enumerate}
+The unit of prediction is one stock at one opening. We include openings without filings, since a monitoring system must also rank them. Each row has a ten-session outcome window. Adjacent rows can therefore reflect the same price movement. Our counts describe forecast opportunities, and we keep complete trading days together when estimating uncertainty.
 
-Furthermore, our midterm prototype audit on a 10-stock CMIN-US slice uncovered a sharp empirical warning: when all news days were evaluated over a delayed window (\texttt{Day 1..10}) against a fallback placebo pool, the apparent post-event anomaly rate (2.5\%) was virtually indistinguishable from random days (2.4\%). Resolving whether financial news and disclosures genuinely elevate anomaly risk—and isolating \emph{when} and \emph{through which graph scales} cross-stock spillovers improve ex-ante risk forecasting—is the central focus of this project.
+\section{Related work}
+Event studies measure deviations from expected returns around an announcement. Patell's forecast adjustment accounts for uncertainty in the estimated normal return~\cite{patell1976corporate}. Boehmer et al.~\cite{boehmer1991event} show why changing return variance can distort event-study inference. We use these ideas to construct an empirical label. The threshold is a property of the chosen reference sample and horizon.
 
-\textbf{Contributions.} We position this study squarely at the intersection of \emph{empirical event studies / PEAD, ex-ante competing-risks survival analysis, and multi-scale financial graph learning}, delivering four concrete contributions:
-\begin{itemize}
-  \item \textbf{Measurement Audit \& Placebo-Calibrated Interval Labeling:} We identify three compounding biases behind the ``2.5\% vs.\ 2.4\%'' paradox (Day-0 shock omission, placebo contamination on high-news mega-caps, and \texttt{Z0} headline dilution) and resolve them via Huber--Patell--Boehmer standardized abnormal returns, train-only material-event placebo calibration (Proposition~\ref{prop:fwer}), dual-threshold hysteresis, and an unsigned volatility channel.
-  \item \textbf{Multi-Corpus S\&P~500 + SEC Form~8-K Validation:} Expanding beyond CMIN-US (106 tickers, 2018--2021), we assemble a stratified 95-stock S\&P~500 benchmark spanning 2015--2023 (2,264 trading days) with 14,518 official SEC Form~8-K disclosures (exact second-level UTC timestamps and standardized Item codes), official SEC SIC industry classifications, and 82,351 intraday-timestamped financial news articles.
-  \item \textbf{3-Scale Orthogonal Economic Lag Graph \& \texttt{LagHurdle}:} We generalize directed lag-aware dependency graphs $G=(V,A,T)$ from noisy news-to-news co-occurrence to \emph{Event-to-Anomaly} propagation decomposed orthogonally into Market Virtual Node, official SEC SIC Industry residuals, and lag-aligned peer residuals, fused by \texttt{LagHurdleNet} via context-adaptive gates into coupled competing-risks survival, right-censored duration, and CRPS intensity heads.
-  \item \textbf{Rigorous Baselines, Economic Utility \& Honest Negative Results:} We benchmark against 12 econometric, TSAD, survival (\texttt{Cox}, \texttt{DeepHit}), tree, neural, and graph-control baselines using multi-seed runs, 20-day block bootstrap CIs, time-dependent C-index, IBS, ECE, Tatbul Range-F1, pre-open Tail-Loss Capture utility, counterfactual edge masking, and a transaction-cost-adjusted trading simulation.
-\end{itemize}
+AZFinText links financial news to short-term price forecasts~\cite{schumaker2009azfintext}. We separate what can be learned from the type and timing of a filing from what headlines add during their shorter coverage period. Economic links between firms can predict delayed returns~\cite{cohen2008economic}, and relational ranking models exploit cross-stock dependencies~\cite{feng2019temporal}. Our controls retain the same market information while changing the identity and timing of peers.
 
-% =========================================================================
-\section{Related Work}
-\label{sec:related}
+We adapt discrete competing-risks prediction~\cite{lee2018deephit} to positive and negative onsets. A single probability distribution represents both causes and the possibility of no interval. We compare this model with cause-specific proportional hazards~\cite{cox1972,breslow1974}. To assess interval forecasts, we use the fraction of each observed and predicted range that overlaps its counterpart~\cite{tatbul2018precision}.
 
-Following the structured literature synthesis of Schumaker and Chen~\cite{schumaker2009azfintext}, we organize related research into four intersecting lines.
+\section{Data and forecast protocol}
+\subsection{Issuer selection and coverage}
+The price file contains 99 symbols over 2,264 trading sessions from January 2015 to December 2023. The collection script requests Yahoo Finance prices with a Stooq fallback. The stored file does not identify the provider used for each row. We use its adjusted-close and volume fields.
 
-\subsection{Market Efficiency, Event Studies, and PEAD}
-Under semi-strong EMH~\cite{fama1970efficient}, equity prices adjust rapidly to public news, leaving little predictable return for uninformed traders. Event-study econometrics~\cite{ball1968empirical,patell1976corporate,boehmer1991event} tests this hypothesis by estimating normal returns over a pre-event window, standardizing abnormal residuals by forecast variance (Patell leverage) and cross-sectional event-induced variance (Boehmer BMP adjustment), and accumulating standardized abnormal returns (CAR/ZCAR). Decades of empirical anomalies---notably Post-Earnings Announcement Drift~\cite{bernard1989post}, news-sentiment underreaction~\cite{tetlock2007giving}, and delayed return propagation along economic customer--supplier links~\cite{cohen2008economic}---show that price adjustment frequently extends across multi-day intervals and spills over to linked peers.
+We select issuers using the history available through December 2020. Four symbols lack complete positive price histories, one has zero trading volume during 2016--2020, one is an exchange-traded fund without an industry code, and five have no qualifying history of Form 8-K filings in the archive by the cutoff. We retain the alphabetically first ticker for the one issuer with two share classes. The resulting 87 issuers form a fixed panel. The original candidate list and industry metadata are retrospective snapshots, so the sample can reflect survivorship and changes in industry classification. We do not treat it as a historical index portfolio.
 
-\subsection{Financial Text Mining and Event-Driven Prediction}
-Pioneering financial text-mining systems such as \textbf{AZFinText}~\cite{schumaker2009azfintext} demonstrated that pairing breaking financial news articles (represented via Proper Nouns and Named Entities rather than raw Bag-of-Words) with release-time stock prices in an SVR derivative outperforms both price-only and text-only models on directional accuracy and simulated trading returns over S\&P~500 stocks. Subsequent deep learning and NLP benchmarks expanded scale and representation complexity: event-tuple CNNs~\cite{ding2015deep}, variational tweet-price models (StockNet)~\cite{xu2018stock}, fine-grained corporate event taxonomies (SENTiVENT)~\cite{jacobs2022sentivent}, causality-guided memory networks (CMIN)~\cite{luo2023cmin}, and 15.7M-article multi-decade corpora (FNSPID)~\cite{dong2024fnspid}. However, nearly all prior systems predict a fixed-horizon scalar return or binary sign, discarding onset timing, interval persistence, and right-censoring.
+\subsection{What is observable at the open?}
+We convert SEC acceptance timestamps to New York time and assign each filing to the first scheduled 09:30 opening strictly after acceptance. A filing at exactly 09:30 first enters the next session. We discard timestamps outside the trading calendar. We keep 10,897 distinct issuer--accession pairs, including amendments, and combine filings assigned to the same opening into binary indicators. Acceptance time records public filing availability. An earnings press release may precede it.
 
-\subsection{Anomaly Detection and Competing-Risks Survival}
-Classical statistical change-point and jump detectors---including Page's CUSUM~\cite{page1954continuous}, Lee--Mykland bipower-variation jump tests~\cite{lee2008jumps}, and Isolation Forest~\cite{liu2008isolation}---identify anomalies reactively from price streams. For interval-valued evaluation, Tatbul et al.~\cite{tatbul2018precision} introduced range-based Precision, Recall, and F1 to avoid distorting multi-day events into independent point predictions. Conversely, discrete-time competing-risks survival analysis, exemplified by \textbf{DeepHit}~\cite{lee2018deephit}, models cause-specific onset hazards under right-censoring. Our \texttt{LagHurdle} framework unifies both traditions: training competing-risks survival and right-censored duration heads ex-ante at event arrival, calibrated via temperature scaling~\cite{guo2017calibration}, and evaluating decoded intervals via range-based F1 and strictly proper scoring rules~\cite{gneiting2007strictly}.
+We checked the acceptance time and Item 2.02 field for 18 filings against their EDGAR index pages and verified the corresponding opening dates. All 18 matched. For example, the Netflix filing accepted at 16:01:51 on January 20 maps to January 21, while Home Depot's 06:14:11 filing on February 22 maps to that morning.\footnote{SEC accession numbers \href{https://www.sec.gov/Archives/edgar/data/1065280/000106528022000035/0001065280-22-000035-index.htm}{0001065280-22-000035} and \href{https://www.sec.gov/Archives/edgar/data/354950/000035495022000025/0000354950-22-000025-index.htm}{0000354950-22-000025}. The source ledger accompanies this report.} No independent human panel annotated abnormal returns or attributed them to disclosures.
 
-\subsection{Relational Financial Graphs and Spillover Controls}
-Graph neural networks such as Temporal Relational Ranking (RSR)~\cite{feng2019temporal} and hyperbolic stock networks (FAST)~\cite{sawhney2021fast} incorporate sector and supply-chain relations into stock ranking. Yet rigorous topology ablation---comparing learned graphs against degree-preserving \emph{rewired} graphs and \emph{global cross-sectional pooling}---remains uncommon. Our work introduces explicit three-scale orthogonal decomposition (\texttt{Market}, \texttt{SIC Industry}, \texttt{Lag-Aligned Peer}) paired with matched controls to separate systematic breadth from asymmetric lag-aligned peer contagion.
-
-% =========================================================================
-\section{Problem Statement}
-\label{sec:problem}
-
-\subsection{Research Questions}
-Adapting the hypothesis-driven structure of AZFinText~\cite{schumaker2009azfintext}, we formulate four concrete research questions (RQs):
-\begin{itemize}
-  \item \textbf{RQ1 (Event Materiality \& Measurement):} Do financial news and corporate disclosures genuinely elevate subsequent anomaly-interval incidence over quiet trading days once Day-0 anchoring, placebo contamination, and \texttt{Z0} headline dilution are corrected?
-  \item \textbf{RQ2 (Ex-ante Survival \& Interval Forecasting):} Does integrating structured pre-open corporate events with historical price states in a calibrated competing-risks hurdle framework outperform classical econometric (\texttt{EWMA-GARCH}, \texttt{Lee-Mykland}), TSAD (\texttt{CUSUM}, \texttt{Isolation Forest}), and survival (\texttt{Cox}, \texttt{DeepHit}) baselines?
-  \item \textbf{RQ3 (Multi-Scale Lag Graph Value):} Does decomposing inter-stock spillover into a three-scale orthogonal graph (Market Virtual Node, official SEC SIC Industry, and directed Event-to-Anomaly lag graph $G=(V,A,T)$) improve full-panel, spillover-only, affected-set, and cold-stock predictions relative to local, static, rewired, and global controls?
-  \item \textbf{RQ4 (Economic Risk Utility vs.\ Directional Alpha):} How well do ex-ante anomaly-interval forecasts translate into pre-open tail-loss capture at fixed alert budgets and transaction-cost-adjusted event-driven trading?
-\end{itemize}
-
-\subsection{Formal Task Definition}
-Consider a universe of $N$ equities $v \in \{1,\dots,N\}$ observed over trading calendar $\mathcal{C} = \{1,\dots,T\}$. At decision moment $(t, \text{09:30~ET})$ strictly prior to market open, we observe: (i)~strictly past market/price state $x^{\mathrm{price}}_{t,v}$ computed solely from closes $\le t-1$; (ii)~pre-open structured corporate disclosures and news $x^{\mathrm{event}}_{t,v}$ with publication timestamps strictly preceding $(t, \text{09:30~ET})$; and (iii)~multi-scale cross-stock context $\mathcal{G}_t$ derived from training-estimated graphs and strictly causal peer states.
-
-Over the forward observation horizon $H = 10$ trading days $\{t, t+1, \dots, t+H-1\}$, let $\delta_{t,v} \in \{0,1\}$ denote whether stock $v$ enters a placebo-calibrated statistically significant abnormal-return interval $[T_{\mathrm{on}}, T_{\mathrm{off}}] \subseteq \{1,\dots,H\}$ (with right-censoring $\delta_{t,v}=0$ if no qualifying interval occurs). When $\delta_{t,v}=1$, the interval carries direction $R_{t,v} \in \{+1,-1\}$, observed duration $D_{t,v} = T_{\mathrm{off}} - T_{\mathrm{on}} + 1$ (right-censored if $T_{\mathrm{off}}=H$), and peak standardized intensity $v^{\mathrm{peak}}_{t,v} > 0$. Our objective is to jointly estimate:
-\begin{align}
-  &\text{Competing-risks onset:} && P(T_{\mathrm{on}} = k, R = r \mid \mathcal{F}_{t^-}), \nonumber\\
-  & && \quad k\in\{1,\dots,H\},\; r\in\{\pm 1\}, \nonumber\\
-  &\text{Conditional duration:} && P(D = d \mid \delta = 1, T_{\mathrm{on}}, \mathcal{F}_{t^-}), \nonumber\\
-  & && \quad d\in\{1,\dots,10,11^+\}, \nonumber\\
-  &\text{Conditional intensity:} && p(v^{\mathrm{peak}} \mid \delta = 1, \mathcal{F}_{t^-}), \nonumber\\
-  &\text{Affected stock set:} && \mathcal{E}_t = \{v \in \{1,\dots,N\} : \delta_{t,v} = 1\}.
-\end{align}
-
-% =========================================================================
-\section{Methods: The LagHurdle System}
-\label{sec:methods}
-
-\subsection{System Architecture and Strictly Causal Anchoring}
-The \textbf{LagHurdle} pipeline comprises four modular stages: (1)~strictly causal timestamp anchoring and event extraction; (2)~Huber--Patell--Boehmer abnormal return estimation and train-only placebo-calibrated interval labeling; (3)~three-scale orthogonal economic lag graph construction; and (4)~context-gated competing-risks survival and hurdle forecasting with temperature calibration.
-
-To eliminate look-ahead leakage, every disclosure timestamp (SEC Form~8-K \texttt{acceptanceDateTime} in UTC or news release timestamp in US/Eastern) is mapped to the first trading session strictly following publication: releases before 09:30~ET on a trading day anchor to that same session $t$, while intraday ($\ge$09:30~ET), post-close, and weekend/holiday releases anchor to the next trading session. Every numerical price, return, volatility, and realized \texttt{SAR} feature accesses indices $\le t-1$ exclusively.
-
-\subsection{Huber--Patell--Boehmer Returns and Placebo Calibration}
-For each stock $v$ and day $t$, over a rolling 120-trading-day estimation window $[t-123, t-4]$ separated by a 3-day buffer gap, we estimate a Huber IRLS~\cite{huber1964robust} ($c=1.345$, ridge $10^{-8}$) normal-return model:
-\begin{equation}
-  \hat{r}_{v,\tau} = \alpha_v + \beta_v r^{\mathrm{ex\text{-}self}}_{\mathrm{mkt},\tau} + \gamma_v^\top z_{v,\tau},
-\end{equation}
-where $r^{\mathrm{ex\text{-}self}}_{\mathrm{mkt},\tau}$ is the leave-self-out equal-weight market return and $z_{v,\tau}$ encodes weekday dummies, 20-day market volatility, and 20-day stock log-volume z-score. Forecast residuals $AR_{v,t} = r_{v,t} - \hat{r}_{v,t}$ are scaled by a 3-MAD winsorized RMS residual scale $\hat{s}_v$ with multivariate Patell forecast leverage $h_{v,t}$~\cite{patell1976corporate} and Boehmer cross-sectional variance normalization $c_t$~\cite{boehmer1991event}:
-\begin{equation}
-  SAR^{\mathrm{raw}}_{v,t} = \frac{AR_{v,t}}{\hat{s}_v \sqrt{1 + h_{v,t}}}, \qquad
-  SAR_{v,t} = \frac{SAR^{\mathrm{raw}}_{v,t}}{c_t / \bar{c}_{t,120}}.
-\end{equation}
-Over the \emph{inclusive} forward horizon $k \in \{1,\dots,H\}$ starting at the first tradable session $t$, we compute signed drift and unsigned volatility test paths:
-\begin{equation}
-  \begin{aligned}
-    ZCAR_{v,t}(k) &= \frac{1}{\sqrt{k}}\sum_{j=0}^{k-1} SAR_{v,t+j}, \\
-    ZCAR^{\mathrm{vol}}_{v,t}(k) &= \frac{1}{\sqrt{k}}\sum_{j=0}^{k-1} |SAR_{v,t+j}|.
-  \end{aligned}
-\end{equation}
-
-\begin{proposition}[Finite-Sample Train-Only Placebo FWER Control]
-\label{prop:fwer}
-Let $\mathcal{T}_{\mathrm{quiet}}(v) \subset \mathcal{T}_{\mathrm{train}}$ denote matured training windows strictly outside $\pm L$ ($L=3$) trading days of any material disclosure on stock $v$, and let $Q_{v,\tau} = \sup_{1\le k\le H} |ZCAR_{v,\tau}(k)|$. Setting $\theta_v(\alpha) = \mathrm{Quantile}_{1-\alpha}(\{Q_{v,\tau}\}_{\tau \in \mathcal{T}_{\mathrm{quiet}}(v)})$ and selecting $\ell_v = \max\big(2, \min\{\ell : \mathbb{E}_{\mathcal{T}_{\mathrm{quiet}}}[\#\text{runs}\ge \ell] \le 0.05\}\big)$ bounds the per-stock null interval false-positive rate at $\le \alpha$ without leaking post-training volatility regimes.
-\end{proposition}
-
-\textbf{Dual-Threshold Hysteresis.} Under a single high threshold $\theta_v \in [3.5, 4.8]$ with $\ell_v \ge 2$, a genuine $+6\sigma$ Day-0 earnings shock followed by a flat Day-1 yields $ZCAR(2) = 6/\sqrt{2} = 4.24 < \theta_v$ and is falsely discarded. We therefore define \emph{dual-threshold hysteresis intervals}: the first maximal contiguous run $[T_{\mathrm{on}}, T_{\mathrm{off}}]$ of length $\ge \ell_v$ where $|ZCAR| \ge \theta_{v,\mathrm{low}}$ (training 85th percentile of $|ZCAR|$) that attains peak $\ge \theta_v(\alpha)$. Direction is assigned via interval cumulative abnormal return $R_{t,v} = \mathrm{sign}(\sum_{j=T_{\mathrm{on}}-1}^{T_{\mathrm{off}}-1} AR_{v,t+j})$, and severity tiers (\texttt{mild}, \texttt{moderate}, \texttt{severe}) are defined by training placebo $Q_{0.99}$ and $Q_{0.999}$ quantiles. Crucially, excluding only \emph{material} disclosures ($\neq$\texttt{Z0}) rather than daily noise mentions prevents high-news stocks from collapsing into unfiltered full-calendar fallback.
-
-\subsection{Three-Scale Orthogonal Economic Lag Graph}
-To separate systematic market breadth from industry contagion and asymmetric firm-to-firm lag propagation, we construct three row-normalized non-self relation matrices strictly on training data (2016--2020):
-\begin{enumerate}
-  \item \textbf{Scale 1 --- Market Virtual Node ($A^{\mathrm{mkt}}$):} Uniform weight $1/(N-1)$ over all $u \neq v$, yielding 10-dimensional systematic context $g^{\mathrm{mkt}}_{t,v}$ (market-wide pre-open 8-K breadth, recent earnings cluster, prior-close shock intensity, returns, and volatility).
-  \item \textbf{Scale 2 --- Official SEC SIC Industry Graph ($A^{\mathrm{ind}}$):} Built from official SEC EDGAR 2-digit SIC Major Groups (falling back to 10 SEC economic divisions for singletons). We orthogonalize against market breadth via residual $g^{\mathrm{ind}}_{t,v} = \mathrm{Agg}(A^{\mathrm{ind}}) - g^{\mathrm{mkt}}_{t,v}$.
-  \item \textbf{Scale 3 --- Directed Event-to-Anomaly Lag Graph $G=(V, A^{\mathrm{peer}}, T^{\mathrm{peer}}, S^{\mathrm{peer}})$:} For each pair $(u \to v)$ and lag $\tau \in \{0,\dots,5\}$, we compute empirical-Bayes shrunk excess abnormal shock on $v$ following material 8-K events $E_u$ on $u$:
-  \begin{equation}
-    \begin{aligned}
-      m_{uv}(\tau) = \frac{n_{uv}}{n_{uv}+\lambda} \max\!\Big(0,\;& \mathbb{E}\big[|SAR_v(t+\tau)| \mid E_u(t)=1\big] \\
-      &- \mathbb{E}[|SAR_v|]\Big),
-    \end{aligned}
-  \end{equation}
-  with $\lambda=15$. We select $T_{uv} = \arg\max_{\tau} m_{uv}(\tau)$, blend normalized $m_{uv}(T_{uv})$ with the training positive return-correlation prior ($0.5/0.5$), and retain the top-$k=8$ incoming sources per target $v$. Lag-aligned features access pre-open peer disclosures at $t - T_{uv}$ and strictly past realized peer shocks at $t - \max(1, T_{uv})$, orthogonalized as $g^{\mathrm{peer}}_{t,v} = \mathrm{Agg}_{\mathrm{lag}}(A^{\mathrm{peer}}, T^{\mathrm{peer}}) - \mathrm{Agg}(A^{\mathrm{ind}})$.
-\end{enumerate}
-
-\textbf{Matched Topology Controls.} Following strict scientific ablation, we construct: (a)~\texttt{Static (no-$T$)}, setting all lags to 1; (b)~\texttt{Rewired}, permuting each recipient's non-self source nodes while preserving exact in-degree, weight multiset $A$, and lag multiset $T$; and (c)~\texttt{Global-Only}, retaining solely $g^{\mathrm{mkt}}$.
-
-\subsection{LagHurdleNet and LagHurdle-Hybrid}
-Given four scale blocks $[x^{\mathrm{self}}, g^{\mathrm{mkt}}, g^{\mathrm{ind}}, g^{\mathrm{peer}}]$ of sizes $(24, 10, 10, 10)$, \textbf{LagHurdleNet} encodes each scale via a dedicated LayerNorm--GELU residual MLP into $h^{(m)} \in \mathbb{R}^{40}$ and computes sample-dependent context gates:
-\begin{equation}
-  \boldsymbol{\alpha}_{t,v} = \mathrm{Softmax}\!\big(W_g [h^{\mathrm{self}}; h^{\mathrm{mkt}}; h^{\mathrm{ind}}; h^{\mathrm{peer}}]\big) \in \Delta^3,
-\end{equation}
-fusing $z_{t,v} = \sum_{m=1}^{4} \alpha^{(m)}_{t,v} h^{(m)}_{t,v} + W_{\mathrm{skip}} x^{\mathrm{self}}_{t,v}$. Three coupled heads jointly predict:
-\begin{itemize}
-  \item \textbf{Competing-Risks Survival Head:} A 21-way Softmax over $\{\delta=0\} \cup \{(T_{\mathrm{on}}=k, R=r)\}_{k=1..10, r=\pm 1}$, trained with exact competing-risks negative log-likelihood $\mathcal{L}_{\mathrm{CR}}$. This enforces exact probabilistic consistency $P(\delta=1) = 1 - P(\delta=0) = \mathrm{CIF}(H)$ and monotonic cumulative incidence $\mathrm{CIF}(k) = \sum_{j=1}^{k} [P(j,+)+P(j,-)]$.
-  \item \textbf{Right-Censored Duration Head:} Conditioned on $[z_{t,v}, \mathbb{E}[T_{\mathrm{on}}]]$, outputs an 11-bin survival distribution over $\{1,\dots,10, 11^+\}$ trained with exact censored survival log-likelihood $\mathcal{L}_{\mathrm{dur}} = -\log S(d_{\mathrm{obs}})$ when $T_{\mathrm{off}}=H$ and $-\log P(D=d_{\mathrm{obs}})$ otherwise.
-  \item \textbf{Intensity Head:} Predicts 20 training-quantile intensity bins trained via cross-entropy plus differentiable discrete CRPS~\cite{gneiting2007strictly}.
-\end{itemize}
-Total loss is $\mathcal{L} = \mathcal{L}_{\mathrm{CR}} + 0.15(\mathcal{L}_{\mathrm{dur}} + 0.5\mathcal{L}_{\mathrm{int\text{-}CE}} + 0.5\mathcal{L}_{\mathrm{CRPS}})$. Post-hoc scalar temperature scaling~\cite{guo2017calibration} fitted strictly on Validation (2021) calibrates probabilities and CIFs. Finally, \textbf{LagHurdle-Hybrid} fuses the calibrated 3-seed \texttt{LagHurdleNet} ensemble with a calibrated 3-scale Histogram Gradient Boosted 4-head hurdle model (\texttt{LagHurdle-HGB}).
-
-% =========================================================================
-\section{Experiments}
-\label{sec:experiments}
-
-\subsection{Experimental Design: Datasets, Splits, and Metrics}
-\textbf{Datasets.} Our primary benchmark spans \textbf{95 stratified S\&P~500 stocks} from \textbf{2015-01-02 to 2023-12-29} (2,264 trading days; 222,272 daily adjusted price rows), covering all 10 official SEC SIC economic divisions and including all 10 midterm demo tickers plus balanced low-, mid-, and high-news firms. We align two real corporate event corpora on this exact universe:
-\begin{enumerate}
-  \item \textbf{Official SEC Form~8-K Filings:} 14,518 regulatory filings fetched from \texttt{data.sec.gov} with second-level UTC timestamps (\texttt{acceptanceDateTime}) and standardized SEC Item codes (2.02 Earnings, 1.01/2.01 Deals/M\&A, 2.05/2.06 Restructuring, 5.02 Executive Change, 7.01 RegFD, 8.01 Other, 5.07 Routine Shareholder Vote).
-  \item \textbf{S\&P~500 Financial News:} 82,351 deduplicated intraday-timestamped headlines (2021--2023, with VADER sentiment) classified by our 21-code financial event taxonomy into Tier-1 Material, Tier-2 Corporate, and Tier-3 \texttt{Z0} Noise.
-\end{enumerate}
-
-\textbf{Strict Chronological Split.} Train: \textbf{2016--2020} ($n=119{,}605$ stock-days, positive rate 6.39\%); Validation: \textbf{2021} ($n=23{,}940$, 2.40\%, used solely for early stopping, temperature scaling, and threshold selection); Untouched OOS Test: \textbf{2022--2023} ($n=46{,}645$, 5.28\%, spanning the 2022 rate-hike bear market and 2023 AI/regional-banking turmoil).
-
-\textbf{Baselines \& Metrics.} We compare 13 models spanning econometrics (\texttt{EWMA-GARCH} $\lambda=0.94$, \texttt{Lee-Mykland} jump~\cite{lee2008jumps}), TSAD (\texttt{CUSUM}~\cite{page1954continuous}, \texttt{Isolation Forest}~\cite{liu2008isolation}), survival (\texttt{Competing-Risks Cox}, 3-seed \texttt{DeepHit-Local}~\cite{lee2018deephit}), tree/neural local models, and 2-/3-scale graph ablations. Metrics cover occurrence ranking/calibration (AP, AUROC, Brier, 15-bin ECE), onset survival (C-index, Integrated Brier Score IBS), interval accuracy (Tatbul Range-F1~\cite{tatbul2018precision}, IoU), direction (3-class Macro-F1, \texttt{Cond. Dir. AUROC}), conditional hurdle losses (\texttt{Joint NLL}, \texttt{Censored Duration NLL}, CRPS), 20-day chronological block-bootstrap 95\% CIs, pre-open risk-alert utility (\texttt{Recall@5\%}, \texttt{Lift@5\%}, \texttt{Tail-Loss Capture@5\%}), and a transaction-cost-adjusted (10~bps round-trip) trading simulation.
-
-\subsection{RQ1: Resolving the Event-vs-Placebo Anomaly Paradox}
-Reproducing our midterm delayed protocol (\texttt{Day 1..10}, unfiltered news placebo) on 2021--2023 S\&P~500 news yields an anomaly rate of \textbf{2.32\%} vs.\ placebo \textbf{2.56\%} (Lift \textbf{0.90$\times$}), replicating the ``2.5\% vs.\ 2.4\%'' paradox. Strikingly, even official SEC Form~8-K Item~2.02 earnings drop to 1.86\% (0.73$\times$) when Day-0 is omitted, confirming that primary announcement shocks occur on the first tradable session $t$ while only subtler drift (e.g., Item~7.01 RegFD at 4.28\%, 1.67$\times$, $p=0.048$) persists strictly after Day~0.
+We use reported item codes to flag earnings, transactions, restructuring or impairment, executive changes and Regulation FD disclosures. We call these categories \emph{material} for the purposes of the experiment. A priority rule assigns one category to each filing, with earnings first. The label does not depend on this classification except through the reference sample used to calibrate thresholds.
 
 \begin{table}[t]
-\centering
-\caption{RQ1: Out-of-Sample (2021--2023) Anomaly Rates and Lift Across Materiality Tiers (Inclusive \texttt{Day 0..9}, Train-Only Clean Placebo = 2.51\% Single / 4.81\% Hysteresis; OOS Zero-Event Quiet Baseline = 1.29\% / 2.75\%, $n=29{,}892$).}
-\label{tab:stage1_lift}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{lrrrrrr}
+\caption{Chronological splits. Each last opening has nine further sessions inside its own split. The 2015 history initializes rolling features.}
+\label{tab:splits}
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
 \toprule
-Event Group (OOS 2021--2023) & $n$ & Single & Lift (Tr/OOS) & Hyst. & Mod+Sev & $p$-val \\
+Period & Last open & Rows & Hits & Rate\\
 \midrule
-OOS Zero-Event Quiet ($\pm 3$d) & 29,892 & 1.29\% & 0.51$\times$/1.00$\times$ & 2.75\% & --- & --- \\
-News Tier-3 \texttt{Z0} (Neg.\ Ctrl) & 5,830 & 2.13\% & 0.85$\times$/1.65$\times$ & 4.17\% & 0.84\% & 6.2e-2 \\
-News Tier-2 Corporate & 3,399 & 2.79\% & 1.11$\times$/2.16$\times$ & 5.06\% & 1.00\% & 2.9e-1 \\
-News Tier-1 Material & 6,569 & \textbf{3.73\%} & \textbf{1.49$\times$/2.89$\times$} & \textbf{6.93\%} & 1.98\% & \textbf{2.6e-10} \\
-\midrule
-SEC 8-K Item~5.07 (Neg.\ Ctrl) & 271 & 1.48\% & 0.59$\times$/1.15$\times$ & 2.95\% & 0.74\% & 2.8e-1 \\
-SEC 8-K Item~7.01 RegFD & 327 & \textbf{6.73\%} & \textbf{2.68$\times$/5.22$\times$} & \textbf{11.62\%} & 4.28\% & \textbf{1.1e-6} \\
-SEC 8-K All Filings & 3,294 & \textbf{7.01\%} & \textbf{2.79$\times$/5.43$\times$} & \textbf{12.96\%} & 4.61\% & \textbf{$<$1e-12} \\
-\textbf{SEC 8-K Item~2.02 Earnings} & 1,131 & \textbf{14.50\%} & \textbf{5.78$\times$/11.24$\times$} & \textbf{27.14\%} & \textbf{10.08\%} & \textbf{$<$1e-12} \\
+Train 2016--20 & Dec 17, 2020 & 108,750 & 6,893 & 6.34\%\\
+Validation 2021 & Dec 17, 2021 & 21,141 & 469 & 2.22\%\\
+Test 2022--23 & Dec 15, 2023 & 42,804 & 2,227 & 5.20\%\\
 \bottomrule
-\end{tabular}%
-}
+\end{tabular}
 \end{table}
 
+\subsection{Splits and model selection}
+An opening $t$ belongs to a split only if its entire outcome window $[t,t+9]$ lies inside that split. This removes the last nine possible anchors before each boundary and retains the final complete window. The test period contains 492 openings (Table~\ref{tab:splits}). Prices and realized shocks used as features end at the preceding close. Historical inputs can cross the boundary into earlier periods.
+
+We use training data to set thresholds, estimate graph edges, construct intensity bins and fit model parameters. Validation determines the neural checkpoint, probability scaling and alert thresholds for interval and set F1. The fixed daily alert budget requires no fitted threshold. Earlier project iterations examined the same test years. The revised evaluation is chronological, but its confidence intervals do not account for research choices across iterations.
+
+\section{Defining an abnormal interval}
+\subsection{Normal returns}
+For stock $v$ on session $t$, let $r_{vt}$ be its adjusted close-to-close return. We estimate a robust regression~\cite{huber1964robust} with an intercept, the equal-weight return of the other stocks, four weekday indicators, 20-session market volatility and a 20-session standardized log-volume measure. At a refit date $d$ the regression uses $[d-123,d-4]$. We update the coefficients every five sessions. Let $x_{vt}$ be the contemporaneous regressors used to measure the realized outcome. Define
+\begin{align}
+ a_{vt}&=r_{vt}-x_{vt}^{\top}\widehat\beta_v,\\
+ u_{vt}&=\frac{a_{vt}}{\widehat s_v\sqrt{1+x_{vt}^{\top}(X_v^\top X_v+\epsilon I)^{-1}x_{vt}}}.
+\end{align}
+The design matrix $X_v$ comes from the last refit. We use six Huber reweighting steps with tuning constant 1.345, ridge $\epsilon=10^{-8}$ and a root mean squared residual scale capped at three scaled median absolute deviations per residual.
+
+Let $c_t$ be the cross-sectional root mean square of $u_{vt}$ and $\bar c_t$ its 120-session trailing mean. We set $s_{vt}=u_{vt}\bar c_t/c_t$ to reduce the effect of market-wide variance changes. These same-session measurements enter the outcome. Their use as predictors starts at the next opening.
+
+\subsection{Thresholds, endpoints and censoring}
+For a forecast at $t$, define the signed cumulative score and its running-window maximum by
+\begin{equation}
+ Z_{vt}(k)=\frac{1}{\sqrt{k}}\sum_{j=0}^{k-1}s_{v,t+j},
+ \qquad Q_{vt}=\max_{1\le k\le 10}|Z_{vt}(k)|.
+\end{equation}
+For each stock we form a reference distribution from complete training windows whose opening lies more than three sessions from any material filing by that issuer. Every issuer had at least 200 eligible anchors. The high threshold is the 95th percentile of $Q$ and the low threshold is the 85th percentile of pooled absolute path values, capped at the high threshold.
+
+A high threshold alone can discard a large initial jump as the denominator grows. We therefore take the first contiguous run above the low threshold that reaches the high threshold and satisfies the persistence rule. The minimum length is the smallest integer of at least two for which the mean number of high-threshold runs of that length or longer is at most 0.05 per reference window. It was two for every issuer. This rule can assign an onset before the first crossing of the high threshold. It defines a retrospective target for a pre-open forecast.
+
+An accepted run has onset $T$, final observed session $U$, duration $D=U-T+1$, sign $R$ given by the sum of $a_{vt}$ over the run and peak intensity $V=\max_{T\le k\le U}|Z_{vt}(k)|$. We record $U=10$ as right-censored. If no run qualifies, $\delta=0$ and the conditional targets are undefined. Figure~\ref{fig:paths} shows three examples.
+
 \begin{figure*}[t]
-  \centering
-  \includegraphics[width=0.95\textwidth]{figures/fig_stage1_lift.png}
-  \Description{Two-panel bar chart: Panel A shows monotonic out-of-sample anomaly-interval rates from quiet baseline and routine filings up to SEC 8-K Item 2.02 earnings; Panel B shows Tier-1 news lift across low-, mid-, and high-news S&P 500 stock tertiles.}
-  \caption{RQ1 Empirical Resolution: (A)~Strict out-of-sample (2021--2023) materiality ladder showing monotonic lift from zero-event quiet days and routine negative controls (\texttt{Z0}, SEC Item~5.07) to Tier-1 news, RegFD, and SEC Item~2.02 earnings; (B)~Mega-cap news dilution effect showing strong Tier-1 news lift on low- and mid-coverage S\&P~500 stocks (1.73$\times$--2.00$\times$) versus saturated high-news mega-caps (0.85$\times$).}
-  \label{fig:stage1_lift}
+\centering
+\includegraphics[width=.98\textwidth]{figures/examples.png}
+\caption{First Item 2.02 openings of 2022 for Netflix, Apple and Home Depot. Dots show realized cumulative scores. Dashed lines mark the high threshold and dotted lines the lower persistence threshold. Shading marks the observed interval. The probability above each path comes from the hybrid before any of these ten closing prices was available.}
+\Description{Netflix and Home Depot have negative intervals lasting seven and six sessions. Apple stays within the high threshold.}
+\label{fig:paths}
 \end{figure*}
 
-Table~\ref{tab:stage1_lift} and Figure~\ref{fig:stage1_lift} establish two decisive findings: (1)~under our corrected inclusive train-only protocol (100\% \texttt{quiet\_clean}, zero fallback), both corpora exhibit a monotonic materiality ladder where negative controls (\texttt{Z0} noise 2.13\%, routine SEC Item~5.07 shareholder votes 1.48\%) stay near baseline while SEC Item~2.02 earnings surge to \textbf{14.50\%} (\textbf{11.24$\times$} OOS quiet lift; \textbf{27.14\%} under hysteresis; 2016--2023 full-sample 18.85\% / 30.00\%) with median $|\mathrm{ICAR}|=9.61\%$; and (2)~stratifying stocks by news volume exposes a \textbf{Mega-Cap Dilution Effect}: Tier-1 news yields 4.96\% (2.00$\times$) on low-news and 4.27\% (1.73$\times$) on mid-news S\&P~500 firms, but collapses to 2.20\% (0.85$\times$) on high-news mega-caps, explaining why 10-stock mega-cap prototypes understate news signal.
+\subsection{How often do filings precede an interval?}
+The mean training reference hit rate is 2.44\% under the high threshold alone and 4.81\% under the two-threshold rule. These are empirical rates for overlapping windows. They provide no distribution-free guarantee on future error rates.
 
-\subsection{RQ2: Main Out-of-Sample Forecasting Benchmark}
-Table~\ref{tab:main_oos} summarizes untouched 2022--2023 OOS performance across all 13 baselines and ablations (neural models averaged over 3 seeds $\{277,278,279\}$, AP std $\le 0.0008$).
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.96\textwidth]{figures/fig_stage1_lift.png}
+\caption{Interval rates by filing status. Counts in parentheses are test stock-days. The single rule requires two consecutive high values. The two-threshold rule allows persistence above the lower threshold. The isolated earnings group is a subset of earnings.}
+\Description{For earnings, the hit rate rises from 17.57 percent to 29.46 percent under the two-threshold rule.}
+\label{fig:events}
+\end{figure*}
 
+Earnings stand out under either rule (Figure~\ref{fig:events}). Of 740 earnings stock-days, 218 enter an interval, compared with 1,182 of 30,235 stock-days without any issuer filing within three sessions on either side. The ratio is 7.54. The isolated subset excludes nearby filing days and requires the absolute standardized three-session pre-event sum, divided by $\sqrt{3}$, to be below two. Its rate is 29.72\%. The vote row uses Item 5.07 directly and has just five positives. These comparisons use information about later filings only to describe the cohorts. They cannot establish that an announcement caused a return movement.
+
+\section{Forecasting models}
+\subsection{Local information and market context}
+The local feature vector has 14 price and market variables and ten filing variables. Price information includes one-, three-, five- and twenty-session returns, short and long volatility, their ratio, recent standardized shocks, log-volume, market return and market volatility. The filing block records the presence and category of an 8-K, recent material activity, time since the previous filing and whether 58--68 sessions have elapsed since the previous earnings filing. The market comparison asks what contemporaneous filing breadth and aggregated peer histories add.
+
+Each relation matrix aggregates ten features of other issuers. These describe current and lagged material filings, recent earnings activity, signed and absolute lagged shocks, recent peak shocks and sustained movements, two return summaries and volatility. A lag of zero is valid for a public filing. Every realized shock uses a delay of at least one session.
+
+\paragraph{Market and industry.}
+The market matrix gives equal weight to every other issuer. The industry matrix assigns unit weight to peers in the same two-digit Standard Industrial Classification (SIC) group. Where fewer than two peers qualify, we add half-weight links to other members of a broader project group. We subdivide manufacturing into three such groups. Rows with neighbors are normalized to sum to one. An empty row contributes zero. Market and industry features use a one-session delay in their lag channels.
+
+\paragraph{Directed peers.}
+For each source $u$, let $E_{ut}$ indicate a material filing at open $t$. For candidate lags $\tau=0,\ldots,5$ we estimate the excess absolute shock of recipient $v$ using only training pairs. With $n_{u\tau}$ eligible source events and $[x]_+=\max(x,0)$, the score is
+\begin{equation}
+ b_{vu}(\tau)=\frac{n_{u\tau}}{n_{u\tau}+15}
+ \left[\overline{|s_{v,t+\tau}|}_{\,E_{ut}=1}
+       -\overline{|s_v|}\right]_+ .
+\end{equation}
+We take the highest score and its lag, using a default lag of one when all scores are zero. We divide scores by the largest score across pairs, blend equally with positive return correlations restricted to the top 20 peers, then retain up to eight incoming sources per recipient. Self-links are excluded. This produces 696 edges. One channel uses the sign of the training cross-product between source shocks on filing days and recipient shocks at the selected lag.
+
+Let $g_M$, $g_I$ and $g_P$ denote the three aggregate vectors. We supply the model with
+\begin{equation}
+ x=\big[x_{\rm local},\ g_M,\ g_I-g_M,\ g_P-g_I\big].
+\end{equation}
+The differences describe deviations from the broader aggregate. To isolate timing, the static control keeps the weights and sets all delays to one. To test peer identity, the rewired control randomly reassigns distinct non-self sources within each row while preserving the weights, signs and delays.
+
+\subsection{Occurrence, onset and conditional outcomes}
+\paragraph{Tree models.}
+We fit histogram gradient boosting (HGB) to occurrence on all training rows. Three further classifiers use positive rows to predict the joint onset and sign, duration, and peak intensity. We allow up to 150 iterations at depth four for occurrence and 80 iterations at depth three for the conditional models. The learning rate is 0.05. We mix 5\% of a smoothed training prior into each conditional distribution. The duration classifier treats the observed length as a category even at the boundary. The neural duration model below uses the censoring indicator.
+
+\paragraph{LagHurdleNet.}
+Each feature block passes through a two-layer encoder of width 40 with layer normalization and GELU activations. A gate maps the concatenated encodings to softmax weights. The network adds a projection of the local features to the weighted sum of the encodings and applies a residual layer. The local network uses only the local encoder. Both variants share the following output definitions.
+
+A 21-way softmax allocates probability $p_0$ to no interval and $p_{kr}$ to onset $k$ with sign $r\in\{-,+\}$. Consequently,
+\begin{equation}
+ \risk=1-p_0,\qquad
+ F(k)=\sum_{j=1}^k\sum_{r\in\{-,+\}}p_{jr}.
+\end{equation}
+The loss for this head is the negative log probability of the observed class. The network uses a joint mass function, as in DeepHit~\cite{lee2018deephit}, with a separate duration and intensity objective. We omit the cause-specific ranking loss.
+
+The other heads receive the latent state and expected onset conditional on a hit. The duration distribution $q$ has bins $1,\ldots,10,11+$. For observed length $d$, its loss is
+\begin{equation}
+ L_D =
+ \begin{cases}
+ -\log q_d & U<10,\\
+ -\log \sum_{j\ge d}q_j & U=10 .
+ \end{cases}
+\end{equation}
+Intensities use 20 training quantile bins represented by their within-bin medians. We combine cross-entropy $L_V$ with the continuous ranked probability score (CRPS)~\cite{gneiting2007strictly}. For a draw $X$ from the predicted discrete distribution and an independent copy $X'$, this score equals $\E|X-V|-\frac12\E|X-X'|$. The training loss adds $0.15[L_D+(L_V+\mathrm{CRPS})/2]$ averaged over positive rows to the onset loss averaged over all rows.
+
+We train for 22 epochs using AdamW, a batch size of 1,024, an initial learning rate of 0.002 and cosine decay. For each of three seeds (277, 278, 279), we retain the checkpoint with the smallest validation occurrence log loss. We average the predictive distributions across these runs.
+
+\paragraph{Calibration and combination.}
+For each fitted supervised model, we choose a scalar temperature on validation log loss~\cite{guo2017calibration}. We rescale the occurrence logit and preserve the conditional distribution given an interval. The hybrid gives equal weight to the scaled lag-aware trees and the scaled multi-scale neural model, then fits a final temperature to the combined occurrence score. When combining models with weights $w_i$, we average conditional heads in proportion to $w_i\risk_i$. This preserves the contribution each model makes to the joint event mass. We recompute the cumulative incidence from the final probability so that $F(10)=\risk$.
+
+\paragraph{Additional comparators.}
+We fit a 21-class multinomial logit and a distinct pair of cause-specific Cox regressions on local features. For each sign, the Cox model censors the competing sign at its onset and uses Breslow's treatment of ties. We convert the two estimated hazard increments at each session into a total event probability and allocate it in proportion to the respective increments. Both linear baselines use training priors for duration and intensity. We also evaluate a constant prior and four price-based scores: exponentially weighted volatility, a bipower-normalized jump score inspired by Lee and Mykland~\cite{lee2008jumps}, a two-sided cumulative sum~\cite{page1954continuous} and Isolation Forest~\cite{liu2008isolation}.
+
+\section{Evaluation}
+Average precision (AP) is our primary ranking metric because positives are uncommon. We also report area under the ROC curve (AUROC), Brier score and expected calibration error (ECE) in 15 quantile bins. For onset we average the Brier score over sessions 1--10 (IBS). Each onset indicator through session ten is observable. The time-dependent concordance estimate compares incidence at each observed onset with later or event-free rows in a fixed random pool of 8,000 test observations.
+
+For interval predictions, we select a risk threshold maximizing binary F1 over 39 validation score quantiles from 0.80 through 0.99. We round conditional mean onset and length to the nearest session, bound length below by two and truncate the endpoint at ten. Range precision averages overlap divided by predicted length over all predicted intervals. Range recall averages overlap divided by observed length over all true intervals. Unmatched intervals receive zero. We report their harmonic mean. Intersection over union (IoU) and endpoint errors are conditional on both intervals being present. An estimated end is compared with the last \emph{observed} session even if the true duration is censored.
+
+We partition the 492 test dates into 24 blocks of 20 trading days and one final block of 12. We draw 25 blocks with replacement 1,000 times, keeping the same dates and issuers for both members of each comparison. The 2.5th and 97.5th percentiles of paired AP differences form the reported intervals. These pointwise intervals reflect test-sample variability conditional on the fitted models. They do not adjust for multiple comparisons or variation from retraining.
+
+\section{Results}
 \begin{table*}[t]
 \centering
-\caption{RQ2 \& RQ4 Main Out-of-Sample Benchmark (2022--2023, $n=46{,}645$ stock-days, 95 S\&P~500 stocks). Best values in \textbf{bold}. Neural survival models (\texttt{DeepHit}, \texttt{LagHurdleNet}) averaged over 3 seeds (AP std $\le 0.0008$).}
-\label{tab:main_oos}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{lrrrrrrrrrrr}
+\caption{Test performance across 42,804 stock-days. Dir.\ AUC uses only realized intervals. R@4 is recall when selecting four stocks per opening. Lower Brier, ECE, IBS and intensity CRPS are better. Dashes indicate scores without distributional predictions or, for the constant prior, no meaningful ranking for daily alerts.}
+\label{tab:results}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
 \toprule
-Model & AP $\uparrow$ & AUROC $\uparrow$ & Brier $\downarrow$ & ECE $\downarrow$ & C-Index $\uparrow$ & IBS $\downarrow$ & Range-F1 $\uparrow$ & Dir AUC $\uparrow$ & CRPS $\downarrow$ & Rec@5\% $\uparrow$ & TailCap@5\% $\uparrow$ \\
+Model & AP & AUROC & Brier & ECE & C-index & IBS & Range F1 & Dir.\ AUC & CRPS & R@4\\
 \midrule
-Global Prior & 0.0528 & 0.5000 & 0.0501 & 0.0111 & 0.5000 & 0.0421 & 0.0742 & 0.5000 & 0.4695 & 5.32\% & 5.03\% \\
-EWMA-GARCH Volatility & 0.0546 & 0.4935 & --- & --- & --- & --- & --- & --- & --- & 6.34\% & 8.71\% \\
-Lee-Mykland (2008) Jump & 0.0573 & 0.5129 & --- & --- & --- & --- & --- & --- & --- & 6.46\% & 5.96\% \\
-Isolation Forest (Price) & 0.0617 & 0.5345 & --- & --- & --- & --- & --- & --- & --- & 6.13\% & 5.92\% \\
-CUSUM (SAR Changepoint) & 0.0627 & 0.5370 & --- & --- & --- & --- & --- & --- & --- & 7.11\% & 6.01\% \\
+Constant prior & 0.0520 & 0.5000 & 0.0494 & 0.0114 & 0.5000 & 0.0415 & 0.0729 & 0.5000 & 0.4694 & \NA \\
+EWMA volatility & 0.0536 & 0.4887 & \NA & \NA & \NA & \NA & \NA & \NA & \NA & 0.0566 \\
+Jump score & 0.0570 & 0.5157 & \NA & \NA & \NA & \NA & \NA & \NA & \NA & 0.0615 \\
+CUSUM & 0.0635 & 0.5437 & \NA & \NA & \NA & \NA & \NA & \NA & \NA & 0.0638 \\
+Isolation Forest & 0.0627 & 0.5395 & \NA & \NA & \NA & \NA & \NA & \NA & \NA & 0.0611 \\
 \midrule
-Local (Price+8K) [HGB] & 0.1249 & 0.6494 & 0.0489 & 0.0201 & 0.6471 & 0.0409 & 0.1340 & 0.5854 & 0.4498 & 16.82\% & 16.66\% \\
-Competing-Risks Cox (Local) & 0.1295 & 0.6520 & 0.0489 & 0.0214 & 0.6487 & 0.0406 & 0.1257 & \textbf{0.6136} & 0.4695 & 17.71\% & 17.46\% \\
-DeepHit (Local, No Graph) & 0.1303 & 0.6496 & 0.0488 & 0.0204 & 0.6468 & 0.0408 & 0.1385 & 0.6039 & 0.4522 & 17.87\% & 17.49\% \\
+Multinomial logit & 0.1274 & 0.6563 & 0.0484 & 0.0232 & 0.6559 & 0.0404 & 0.1408 & 0.6119 & 0.4694 & 0.1729 \\
+Cause-specific Cox & 0.1267 & 0.6554 & 0.0485 & 0.0235 & 0.6541 & 0.0405 & 0.1251 & 0.6090 & 0.4694 & 0.1733 \\
 \midrule
-2-Scale: Mkt + SIC Ind [HGB] & 0.1379 & 0.6717 & 0.0484 & 0.0135 & 0.6730 & 0.0405 & 0.1473 & 0.5981 & 0.4466 & 17.87\% & 17.60\% \\
-3-Scale Ctrl: Mkt+SIC+Rewired & 0.1390 & \textbf{0.6737} & 0.0484 & 0.0137 & 0.6741 & 0.0405 & 0.1454 & 0.6002 & 0.4466 & 17.95\% & 17.65\% \\
-3-Scale LagHurdle-HGB & 0.1400 & 0.6716 & \textbf{0.0483} & 0.0140 & 0.6724 & 0.0405 & 0.1448 & 0.5877 & 0.4474 & 17.79\% & 17.34\% \\
-LagHurdleNet (3-Scale Gated) & 0.1299 & 0.6602 & 0.0486 & \textbf{0.0111} & 0.6618 & 0.0407 & 0.1481 & 0.6069 & 0.4501 & 17.98\% & 17.93\% \\
-\textbf{LagHurdle-Hybrid (Ours)} & \textbf{0.1410} & 0.6731 & \textbf{0.0483} & 0.0126 & \textbf{0.6753} & \textbf{0.0404} & \textbf{0.1556} & 0.6133 & \textbf{0.4436} & \textbf{18.64\%} & \textbf{18.59\%} \\
+Price HGB & 0.0726 & 0.5864 & 0.0497 & 0.0239 & 0.5895 & 0.0416 & 0.0912 & 0.5848 & 0.4618 & 0.0925 \\
+Filing HGB & 0.1093 & 0.6111 & 0.0490 & 0.0290 & 0.6089 & 0.0408 & 0.1249 & 0.5108 & 0.4503 & 0.1581 \\
+Local HGB & 0.1272 & 0.6575 & 0.0484 & 0.0235 & 0.6578 & 0.0404 & 0.1316 & 0.5860 & 0.4470 & 0.1684 \\
+Market HGB & 0.1372 & 0.6755 & 0.0478 & 0.0175 & 0.6791 & 0.0399 & 0.1466 & 0.5927 & 0.4454 & 0.1774 \\
+Market + industry HGB & 0.1364 & 0.6762 & 0.0479 & 0.0177 & 0.6791 & 0.0400 & 0.1495 & 0.5958 & 0.4447 & 0.1711 \\
+Static peers HGB & 0.1358 & 0.6727 & 0.0479 & 0.0179 & 0.6762 & 0.0400 & 0.1462 & 0.5881 & 0.4460 & 0.1801 \\
+Rewired peers HGB & 0.1367 & 0.6757 & 0.0479 & 0.0180 & 0.6788 & 0.0400 & 0.1482 & 0.5969 & 0.4455 & 0.1792 \\
+Lag peers HGB & 0.1344 & 0.6744 & 0.0479 & 0.0182 & 0.6769 & 0.0401 & 0.1467 & 0.5865 & 0.4466 & 0.1729 \\
+\midrule
+Local network & 0.1294 & 0.6549 & 0.0482 & 0.0228 & 0.6539 & 0.0403 & 0.1449 & 0.6048 & 0.4481 & 0.1684 \\
+LagHurdleNet & 0.1342 & 0.6667 & 0.0479 & 0.0158 & 0.6689 & 0.0400 & 0.1527 & 0.6118 & 0.4449 & 0.1706 \\
+LagHurdle hybrid & 0.1368 & 0.6743 & 0.0478 & 0.0173 & 0.6772 & 0.0400 & 0.1549 & 0.6102 & 0.4432 & 0.1751 \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabular}
 \end{table*}
 
-Three takeaways stand out. First, all classical price-only econometric and TSAD baselines (\texttt{EWMA-GARCH}, \texttt{Lee-Mykland}, \texttt{CUSUM}, \texttt{Isolation Forest}) achieve AP of only 0.0546--0.0627 (barely above the 0.0528 base rate), whereas incorporating pre-open SEC~8-K disclosures immediately doubles AP to 0.1249--0.1303 (with \texttt{Event-Only 8-K} alone reaching 0.1076 vs.\ \texttt{Price-Only HGB} 0.0722; 20-day block bootstrap $\Delta\mathrm{AP}=+0.0555, p<0.0001$). Second, \textbf{LagHurdle-Hybrid} achieves the best overall performance across AP (\textbf{0.1410}), survival C-index (\textbf{0.6753}), IBS (\textbf{0.0404}), Tatbul Range-F1 (\textbf{0.1556}, +12.4\% over \texttt{DeepHit-Local} and +23.8\% over \texttt{Cox}), Joint NLL (\textbf{2.3129}), and CRPS (\textbf{0.4436}), with statistically significant 20-day block-bootstrap gains over \texttt{EWMA-GARCH} ($\Delta\mathrm{AP}=+0.0864, p<0.0001$), \texttt{Local-HGB} ($\Delta\mathrm{AP}=+0.0161, p=0.005$; $\Delta\mathrm{AUROC}=+0.0236, p=0.005$), and \texttt{DeepHit-Local} ($\Delta\mathrm{AUROC}=+0.0205, p=0.015$). Third, as shown in Figure~\ref{fig:calibration_survival}, temperature calibration cuts ECE by 38--46\% (0.0204 $\to$ 0.0111--0.0126) and yields survival CIF curves that closely track empirical cumulative incidence across earnings, spillover, and quiet regimes.
+\subsection{Which information improves the ranking?}
+The price-only HGB model reaches AP of 0.0726, above the 0.0520 positive rate (Table~\ref{tab:results}). Filing features alone yield 0.1093. Combining them with prices produces 0.1272. The paired increase over prices is 0.0546, with a 95\% interval of $[0.0400,0.0707]$. The multinomial and Cox models both reach about 0.127 AP with the same information.
+
+The largest remaining gain comes from the market aggregate. It lifts AP from 0.1272 to 0.1372, a difference of 0.0100 $[0.0015,0.0179]$. The corresponding change from market to lag-aware trees is $-0.0029$ $[-0.0077,0.0030]$. Neither the static nor the rewired comparison establishes a gain from learning the lags and links (Figure~\ref{fig:comparisons}). The market model is a useful default when the objective is risk ranking.
 
 \begin{figure*}[t]
-  \centering
-  \includegraphics[width=0.95\textwidth]{figures/paper_fig3_calibration_survival.png}
-  \Description{Two-panel plot: Panel A shows the reliability diagram for LagHurdleNet and LagHurdle-Hybrid closely aligned with the diagonal; Panel B compares empirical versus predicted cumulative incidence functions across Days 1 to 10 for earnings, spillover, and quiet cohorts.}
-  \caption{Calibration and Survival Fidelity (OOS 2022--2023): (A)~Reliability diagram showing low calibration error (ECE = 0.0111--0.0126) after validation temperature scaling; (B)~Empirical versus predicted Cumulative Incidence Functions $\mathrm{CIF}(k) = P(T_{\mathrm{on}}\le k)$ across SEC Item~2.02 earnings, No-Own-Event spillover, and quiet trading days.}
-  \label{fig:calibration_survival}
+\centering
+\includegraphics[width=.98\textwidth]{figures/fig_stage3_ablation.png}
+\caption{Paired average precision differences and 95\% block-bootstrap intervals. In panel A, each row subtracts the second tree model from the first. In panel B, each row subtracts the named model from the hybrid. The two panels use different horizontal scales.}
+\Description{Adding filings and market information gives the two positive intervals in panel A. All lag comparisons and hybrid comparisons include zero.}
+\label{fig:comparisons}
 \end{figure*}
-
-\subsection{RQ3: Multi-Scale Graph Ablation, Spillover, and Counterfactual Analysis}
-Figure~\ref{fig:lag_graph} illustrates the directed lag graph $G=(V,A,T)$ estimated strictly on 2016--2020 training data (760 retained directed edges across lags $\tau \in \{0,\dots,5\}$, peaking at $\tau=1$d), spontaneously recovering interpretable economic clusters (energy: \texttt{CVX/XOM/APA/OXY}; airlines: \texttt{DAL/AAL}; semiconductors: \texttt{NVDA/AMD/KLAC/INTC}; retail: \texttt{WMT/TGT}).
 
 \begin{figure*}[t]
-  \centering
-  \includegraphics[width=0.95\textwidth]{figures/fig_stage3_lag_graph.png}
-  \Description{Two-panel figure: Panel A renders a circular directed graph of the top 45 learned Event-to-Anomaly edges colored by lag; Panel B shows the histogram of propagation lags from 0 to 5 trading days across all 760 edges.}
-  \caption{Learned Directed Event-to-Anomaly Lag Graph $G=(V,A,T)$ fitted strictly on 2016--2020 training data: (A)~Top 45 directed edges (width = weight $A_{uv}$, color = propagation lag $\tau$); (B)~Propagation lag distribution across all 760 retained edges.}
-  \label{fig:lag_graph}
+\centering
+\includegraphics[width=.98\textwidth]{figures/fig_stage3_lag_graph.png}
+\caption{The 696 directed links fitted on training data span six delays. The heatmap shows mean LagHurdleNet gate weights across test openings by the issuer's filing status. Weights describe the model's allocation across feature blocks.}
+\Description{The market block has the highest mean weight in each group. The peer weight rises from 19.2 percent on days without a filing to 27.4 percent on earnings days.}
+\label{fig:peers}
 \end{figure*}
+
+\paragraph{Do the links persist?}
+Figure~\ref{fig:peers} shows how the model weights the four feature blocks. We refit the graph separately on two consecutive halves of the training sessions. Of 696 directed edges per half, 244 occur in both halves, giving a Jaccard index of 0.213. Only 54 shared edges retain the same delay. A selected edge can reflect correlated exposure, the reporting calendar or sampling noise. The instability limits the interpretation of individual links as transmission paths.
+
+\paragraph{Variation across populations.}
+Market HGB exceeds local HGB in both 2022 (0.1300 versus 0.1179 AP) and 2023 (0.1466 versus 0.1396). The gain varies with liquidity. Grouping issuers into thirds by median training-period adjusted close times volume gives AP changes of $-0.0035$, $+0.0177$ and $+0.0168$ from the least to the most liquid third. Each group contributes 14,268 observations. Industry estimates have very different precision. For example, retail has 251 positives in 4,920 observations, whereas the mining and energy group has only four in 492. We provide all group counts with the results.
+
+\subsection{Interval forecasts and severity}
+The hybrid has the highest observed range F1 (0.1549), compared with 0.1527 for LagHurdleNet and 0.1466 for the market trees. The differences in range F1 are point estimates. The hybrid's range precision is 0.1250 and recall is 0.2034. Where both the forecast and the outcome contain an interval, mean IoU reaches 0.666 and the onset and observed endpoint errors average 0.84 and 2.03 sessions, respectively. This conditional comparison excludes missed intervals and false alarms, explaining why IoU looks substantially more favorable than F1.
+
+Of the 2,227 positive test rows, 918 start on the first session and 1,495 are still active at session ten. Intervals still active at session ten limit our ability to measure duration. The censoring-aware neural model achieves a duration negative log likelihood of 1.231, compared with 1.416 for the lag trees and 1.266 for the hybrid. The results favor keeping a survival objective for duration even when a simpler model ranks occurrence well.
+
+The hybrid's median intensity prediction has a mean absolute error of 0.620 score units. The training median gives 0.645, and medians by filing category give 0.628. Using the absolute standardized first-close shock directly as the peak estimate gives 2.173. This last diagnostic observes a price unavailable at forecast time and omits all later movements. Pinball losses at the 10th, 50th and 90th percentiles are 0.095, 0.310 and 0.190. The correlation between predicted mean and realized peak is modest (Spearman $\rho=0.223$).
+
+\subsection{Calibration across time}
+The positive rate falls from 6.34\% in training to 2.22\% in validation and returns to 5.20\% in the test period. Temperature scaling on 2021 does not transfer well. For the market trees it increases test ECE from 0.0041 to 0.0175 and Brier score from 0.0475 to 0.0478. The hybrid's final scaling step changes ECE from 0.0170 to 0.0173. Its components have already been scaled at this point. We retain the validation-based procedure in the main table so that the test results do not decide whether to apply it.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.98\textwidth]{figures/paper_fig3_calibration_survival.png}
+\caption{Calibration after validation-based scaling. Left, each marker represents one score quantile, and the diagonal denotes agreement. Right, solid curves show observed cumulative onset rates and dashed curves show mean hybrid predictions. Groups use only the issuer's filing status at that opening.}
+\Description{Observed risk generally exceeds predicted risk. The largest onset jump occurs on session one for earnings disclosures.}
+\label{fig:calibration}
+\end{figure*}
+
+The direction of the error is visible in Figure~\ref{fig:calibration}. On earnings mornings, the hybrid assigns 24.58\% probability to an interval by session ten, compared with 29.46\% observed. On the 40,734 mornings with no same-day filing, the corresponding values are 3.07\% and 4.71\%. This group differs from the narrower control in Figure~\ref{fig:events}, which also excludes neighboring filing days.
+
+\subsection{Which other stocks move?}
+To associate a candidate set with one identifiable filing, we restrict this evaluation to mornings with exactly one material filing across the panel. We exclude recipients with a filing that morning or a material filing in the previous three sessions. This leaves 25 validation events and 64 test events, with 4,987 eligible issuer--event pairs in the test period. We retain the event with no observed recipient interval. The target is a co-occurring abnormal interval. A common shock can produce this outcome even if the filing has no effect on the recipient.
+
+For each event we threshold the recipient forecasts. We also evaluate sets of broader SIC groups, taking the maximum score of eligible members and counting a group as positive when any such member is positive. We choose one threshold per model and level by validation micro-F1 on the same quantile grid as before. The group target is easier to meet because any one member can qualify.
 
 \begin{table}[t]
 \centering
-\caption{RQ3 Cohort \& Topology Ablation (HGB 4-Head, OOS 2022--2023): Material 8-K ($n=1{,}911$), No-Own-Event Spillover ($n=18{,}377$), Cold-Stock Transfer (15 unseen stocks, $n=7{,}365$), and Event-Level Affected Set $\mathcal{E}_i$ (472 multi-stock shock days).}
-\label{tab:cohorts}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{lrrrrr}
+\caption{Micro-averaged set scores over 64 openings with exactly one material filing. The first three columns concern stocks and the last concerns groups.}
+\label{tab:sets}
+\small
+\begin{tabular}{@{}lrrrr@{}}
 \toprule
-Arm (HGB 4-Head) & Full AP & 8-K AP & Spill.\ AP & Cold AUC & Set F1 \\
+Model & Precision & Recall & F1 & Group F1\\
 \midrule
-Local (Price+8K) & 0.1249 & 0.3350 & 0.0926 & 0.6295 & 0.1784 \\
-Sparse Lag-Peer Only & 0.1277 & 0.3384 & 0.0944 & 0.6435 & 0.1766 \\
-Global Market Node & 0.1393 & 0.3767 & 0.0993 & 0.6653 & 0.1871 \\
-Hier: Mkt+Static (no $T$) & 0.1369 & 0.3563 & 0.1010 & 0.6674 & \textbf{0.1912} \\
-Hier: Mkt+Rewired & 0.1379 & 0.3639 & 0.0992 & 0.6650 & 0.1878 \\
-\textbf{Ours: Hier Mkt+LagPeer} & \textbf{0.1396} & \textbf{0.3792} & \textbf{0.1020} & \textbf{0.6715} & 0.1895 \\
+Local HGB & 0.178 & 0.075 & 0.105 & 0.408 \\
+Market HGB & 0.103 & 0.402 & 0.163 & 0.324 \\
+Static peers & 0.113 & 0.335 & 0.169 & 0.485 \\
+Rewired peers & 0.133 & 0.146 & 0.139 & 0.376 \\
+Lag peers & 0.119 & 0.189 & 0.146 & 0.447 \\
+Hybrid & 0.122 & 0.228 & 0.159 & 0.518 \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabular}
 \end{table}
 
-Table~\ref{tab:cohorts} and Figure~\ref{fig:hierarchical_cf} dissect cross-stock graph contributions across four critical slices:
-\begin{itemize}
-  \item \textbf{Consistent point-estimate leadership:} Adding the Market Virtual Node yields a large, statistically significant jump over both \texttt{Local} ($p=0.0067$) and \texttt{Sparse Lag-Peer} ($p<0.0001$). Combining Market breadth with residual lag-aligned peer edges (\texttt{Hier Mkt+LagPeer}) achieves the highest AP on Full OOS (0.1396), Material 8-K (0.3792), and No-Own-Event Spillover (0.1020), plus best Cold-Stock AUROC (0.6715) and 3-class Direction F1 (0.4009). Under Random Forest, \texttt{Hier Mkt+LagPeer} reaches 0.1529 Range-F1 (beating \texttt{Global RF} 0.1465 and \texttt{Rewired RF} 0.1496).
-  \item \textbf{Adaptive multi-scale gating:} Figure~\ref{fig:gates} reveals that LagHurdleNet shifts attention toward SIC Industry (24.0\%) and Lag-Aligned Peer (25.6\%) on Own-8K days to contextualize idiosyncratic shocks against sector peers, while increasing weight on the Market Virtual Node (41.0--41.8\%) on quiet and spillover days.
-  \item \textbf{Counterfactual edge masking:} Figure~\ref{fig:hierarchical_cf}B demonstrates that masking \emph{solely} the residual lag-aligned peer channel ($g^{\mathrm{peer}}_{t,v} \leftarrow \mathbf{0}$) on real OOS No-Own-Event Spillover anomalies drops predicted risk by 11.4--27.0 percentage points across textbook economic links discovered purely on 2016--2020 training data: \texttt{HD}$\to$\texttt{TGT} ($\tau=1$d, $-27.0$~pp, big-box retail), \texttt{MSFT}$\to$\texttt{APH} ($-19.8$~pp, cloud/interconnect supply chain) chaining into \texttt{APH}$\to$\texttt{IPGP} ($\tau=3$d, $-17.0$~pp), \texttt{PRU}$\to$\texttt{KEY} ($-15.6$~pp, April~2023 banking turmoil), and \texttt{GM}$\to$\texttt{F} ($-11.4$~pp, Oct~2023 UAW strike week).
-\end{itemize}
+The static control has the highest stock-level F1 in Table~\ref{tab:sets}. The hybrid achieves the highest group F1, but its stock-level precision is only 0.122. This small event sample gives little support for claims about which individual firms will react.
+
+\subsection{What does headline sentiment add?}
+We run a separate experiment on the archived financial news feed.\footnote{The collection script identifies the \href{https://huggingface.co/datasets/pmoe7/SP_500_Stocks_Data-ratios_news_price_10_yrs}{S\&P 500 stocks and news dataset}. We use the repository snapshot and its supplied sentiment fields.} We interpret timestamps in New York time, discard missing times and normalize case and punctuation in each headline. For each normalized story, we retain at most one copy per issuer at its earliest observed opening across the panel. This keeps simultaneous multi-issuer coverage while preventing later copies from crossing splits. The resulting 72,715 issuer--headline records span August 2020 to March 6, 2023. Coverage varies across the period. A zero count can indicate a gap in the feed.
+
+We add six features to local HGB: log counts of all and high-priority headlines, mean compound, positive and negative sentiment, and maximum absolute compound sentiment. A fixed dictionary flags priority categories such as earnings and acquisitions. We train from January 2021 through June 2022 and validate in the third quarter of 2022. The last complete test anchor is February 21, 2023. The final nine sessions supply outcomes. This yields 8,439 observations starting October 3, 2022, including 338 positives.
+
+Adding headline counts and sentiment changes conditional direction AUROC from 0.5955 to 0.5962. The paired 95\% interval for the change is $[-0.0089,0.0167]$. Occurrence AP moves from 0.0641 to 0.0609. These data give little evidence that the headline block improves prediction on this short test period.
+
+\subsection{Daily alerts and a directional check}
+A team with capacity for four alerts can review 4.60\% of the 87 stocks each day. We rank stocks independently at each opening, breaking ties by ticker. Of 1,968 hybrid alerts, 390 are followed by an interval. Precision is 19.82\%, or 3.81 times the unconditional rate. The alerts capture 17.51\% of positive rows and 16.86\% of the sum of absolute interval abnormal returns over positive rows. Absolute magnitude includes both gains and losses. Overlapping windows can count a price shock more than once.
 
 \begin{figure*}[t]
-  \centering
-  \includegraphics[width=0.95\textwidth]{figures/paper_fig2_multiscale_gates.png}
-  \Description{Two-panel chart: Panel A shows stacked Softmax gate weights across Self, Market, SIC Industry, and Lag-Aligned Peer scales under Own-8K, Spillover, and Quiet regimes; Panel B shows the SEC SIC economic division counts of the 95 S&P 500 stocks.}
-  \caption{Multi-Scale Interpretability and Industry Structure: (A)~\texttt{LagHurdleNet} learned Softmax gate weights across Own-8K, No-Own-Event Spillover, and Quiet regimes (OOS); (B)~Official SEC SIC economic division coverage of the 95-stock S\&P~500 universe.}
-  \label{fig:gates}
+\centering
+\includegraphics[width=.98\textwidth]{figures/paper_fig4_economic_utility.png}
+\caption{Left, magnitude captured at fixed daily capacities. The dashed line shows expected capture under uniform selection. Right, Jaccard overlap between positive sets under alternative definitions and the reference. Each row specifies the tail probability and forecast horizon. Columns vary the estimation window.}
+\Description{The market and hybrid capture curves are close. Positive-set overlap declines when the threshold changes from a five percent to a one percent tail.}
+\label{fig:utility}
 \end{figure*}
 
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=0.95\textwidth]{figures/fig_stage3_hierarchical_graph.png}
-  \Description{Two-panel bar chart: Panel A compares out-of-sample AP of hierarchical graph ablations across four cohorts; Panel B shows counterfactual risk drops when masking residual lag-aligned peer edges on five real spillover cases.}
-  \caption{Hierarchical Graph Ablation and Counterfactual Interpretability: (A)~OOS AP across Full Panel, Material 8-K, No-Own-Event Spillover, and 15-stock Cold-Start Transfer; (B)~Counterfactual edge masking on 5 real OOS No-Own-Event Spillover anomalies, showing probability drop when removing only the residual lag-aligned peer channel.}
-  \label{fig:hierarchical_cf}
-\end{figure*}
+As a directional check, we go long when the conditional probability of a positive sign is at least one half and short otherwise. Orders enter at the closing price of the alert session and exit at the following close. This convention excludes the return between the previous close and the decision. It tests a shorter holding period than the forecast interval. The mean signed hybrid return is $-3.03$ basis points per alert before costs and $-13.03$ after a hypothetical ten-basis-point round trip. The model's risk concentration does not translate into a profitable rule in this check.
 
-\subsection{RQ4: Economic Risk Utility, Regime Stability, and Trading Simulation}
-Figure~\ref{fig:economic_utility} evaluates practical deployment utility across two institutional use cases:
-\begin{enumerate}
-  \item \textbf{Pre-Open Risk Warning (Tail-Loss Capture):} At a 5\% daily alert budget, \texttt{LagHurdle-Hybrid} flags \textbf{18.64\%} of all anomaly intervals (\textbf{3.73$\times$} lift) and captures \textbf{18.59\%} of total realized extreme $|\mathrm{ICAR}|$ tail magnitude (\textbf{43.22\%} at a 20\% budget)---more than 2--3$\times$ the capture rate of \texttt{EWMA-GARCH} (8.71\%), \texttt{CUSUM} (6.01\%), \texttt{Lee-Mykland} (5.96\%), and \texttt{Isolation Forest} (5.92\%).
-  \item \textbf{Market-Regime Robustness (2021--2023):} LagHurdle-Hybrid ranks first in AP across every distinct market regime: 2021 low-volatility bull (0.0918 vs.\ DeepHit 0.0880, GARCH 0.0207), 2022 rate-hike bear (0.1362 vs.\ 0.1292), and 2023 AI/banking-crisis rally (0.1472 vs.\ 0.1347).
-  \item \textbf{Directional Trading Simulation (10~bps round-trip cost):} Following AZFinText's simulated trading evaluation~\cite{schumaker2009azfintext}, we simulate long/short trades on Top-5\% predicted risk days using predicted direction $R$ over decoded intervals $[T_{\mathrm{on}}, T_{\mathrm{off}}]$. Using structural 8-K filing indicators \emph{without} parsing earnings-surprise text yields near-50\% directional hit rate (49.8\%, net $-5.6$~bps after 10~bps cost), though predicted interval holding still outperforms naive fixed 1-day ($-14.7$~bps) and fixed 10-day ($-10.5$~bps) horizons. In our dedicated 2022Q4--2023 news sub-benchmark ($n=28{,}785$), adding VADER headline sentiment raises conditional direction AUROC from 0.6065 to 0.6158, confirming that textual polarity is essential for directional alpha.
-\end{enumerate}
+\subsection{Sensitivity to the label definition}
+We recompute the labels at estimation lengths of 60, 120 and 180 sessions, horizons of 5, 10 and 20 sessions, and reference tail probabilities of 0.05 and 0.01. We use 41,934 stock-days with complete outcomes under all 18 specifications. The independent vectorized implementation exactly recovers the reference labels on these rows. To isolate target sensitivity, we hold the nine supervised tree and neural ranking scores fixed. The comparison measures how fixed ten-session forecasts transfer across label definitions.
 
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=0.95\textwidth]{figures/paper_fig4_economic_utility.png}
-  \Description{Two-panel figure: Panel A plots tail-loss capture share versus pre-open alert budget for LagHurdle and baseline models; Panel B shows grouped AP bar charts across 2021 bull, 2022 bear, and 2023 turmoil regimes.}
-  \caption{Economic Risk Utility and Regime Stability: (A)~Pre-open tail-loss capture curve (\% of realized extreme $|\mathrm{ICAR}|$ captured vs.\ alert budget); (B)~Consistent out-of-sample AP leadership of \texttt{LagHurdle-Hybrid} across 2021 bull, 2022 bear, and 2023 banking-turmoil regimes.}
-  \label{fig:economic_utility}
-\end{figure*}
+With the 120-session estimator and a 5\% tail, shortening the horizon to five sessions changes only 2.77\% of binary labels. Yet the Jaccard overlap of the positive sets is just 0.579. Tightening the tail to 1\% at the original horizon reduces overlap to 0.295 (Figure~\ref{fig:utility}). Across the grid, Kendall's rank correlation with the reference ordering ranges from 0.50 to 1.00. The market model exceeds the local model in AP in all 18 settings. The precise ranking among more complex alternatives is sensitive to the definition.
 
-\subsection{Honest Negative Results and Limitations}
-Transparency regarding negative findings is essential for credible financial ML research:
-\begin{itemize}
-  \item \textbf{Systematic Breadth vs.\ Pairwise Topology:} Across both our earlier CMIN-US experiments and our S\&P~500 + SEC~8-K benchmark, the Market Virtual Node drives the largest statistically significant gain ($p \le 0.0067$), whereas aggregate AP improvements of lag-aligned peer edges over matched \texttt{Rewired} / \texttt{Global} controls (+0.0020, $p=0.35$) are modest. Thus, systematic market breadth dominates aggregate daily anomaly risk, while sparse lag edges contribute localized, interpretable precision on specific industry/supply-chain cascades.
-  \item \textbf{10-Stock Event-Type Graph Non-Identifiability:} On small mega-cap slices, distributed-lag news-to-news regression yields 74/420 spurious edges under day fixed effects that collapse to 0/420 once ticker-day news volume is controlled---motivating our pivot to firm-level Event-to-Anomaly lag graphs.
-  \item \textbf{Risk Warning vs.\ Standalone Directional Alpha:} Structural filing indicators excel at \emph{ex-ante tail-risk alerting} (3.73$\times$ lift), but profitable net-of-cost directional trading requires parsing quantitative earnings surprises and forward guidance tone from full 8-K filing bodies.
-\end{itemize}
+\section{Discussion and conclusion}
+The most reproducible result concerns information available to a risk monitor. Filings identify unusually active mornings, and a simple summary of activity across other issuers improves the ranking further. A gated network helps model duration under censoring. The evidence for learning a separate delay on each directed link is weaker. In particular, the hybrid's AP differs from the market model by $-0.0005$ with a paired interval of $[-0.0055,0.0041]$.
 
-% =========================================================================
-\section{Conclusion}
-\label{sec:conclusion}
+Relative to the proposal, we changed the primary unit from a news--stock pair to a stock at an opening. This makes days without announcements observable and permits a fixed monitoring budget. It also limits attribution. The event-level analysis covers a narrower population, and industry sets summarize member outcomes. We used a gated network and matched controls in place of the proposed temporal Transformer. The source audit cannot substitute for independent human judgments about event relevance or severity.
 
-We reframed event-driven stock modeling from fixed-horizon movement classification and post-hoc anomaly detection into \emph{Ex-ante Placebo-Calibrated Anomaly-Interval and Spillover Forecasting}, grounded in empirical event studies, competing-risks survival analysis, and multi-scale financial graph learning. By diagnosing and correcting window-alignment, placebo-contamination, and mega-cap dilution pitfalls across 95 S\&P~500 stocks paired with 14,518 official SEC Form~8-K filings and 82,351 financial news articles, we proved that material corporate disclosures generate up to \textbf{11.2$\times$} out-of-sample anomaly lift over quiet days while routine filings remain cleanly calibrated at baseline.
+For an operational follow-up, the first priority is to test calibration on a later period with a rolling, fully matured validation sample. The next is to compare the learned links with dated supplier relationships and independently labeled recipients. Until then, the market aggregate provides the clearest benchmark for ranking risk, and interval forecasts should be accompanied by their censoring and calibration diagnostics.
 
-Our proposed \textbf{LagHurdle} framework---combining three-scale orthogonal economic graph decomposition (Market Virtual Node, official SEC SIC Industry residuals, and directed Event-to-Anomaly lag graphs $G=(V,A,T)$) with context-gated competing-risks survival, right-censored duration, CRPS intensity, and temperature calibration---consistently outperforms classical econometric, TSAD, survival (\texttt{Cox}, \texttt{DeepHit}), and single-scale baselines across AP (0.1410), C-index (0.6753), IBS (0.0404), Range-F1 (0.1556), calibration (ECE=0.0126), cross-regime robustness (2021--2023), and pre-open risk-alert tail capture (18.59\% at 5\% budget, 3.73$\times$ lift), while exposing interpretable peer contagion chains via counterfactual edge masking.
-
-\textbf{Future Directions.} Three avenues merit immediate exploration: (1)~scaling the universe from 95 to 500+ S\&P~500 equities using full FNSPID/EDGAR pipelines; (2)~extracting explicit SEC~10-K Item~1 customer--supplier edges to sharpen pairwise spillover precision above global market breadth; and (3)~applying LLMs to parse quantitative earnings-surprise and guidance sentiment directly from SEC~8-K filing bodies to unlock directional trading alpha alongside risk alerting.
+\paragraph{Reproduction.}
+The report directory contains the complete metric tables, input hashes, source checks and run commands. The reference run used Python 3.11.5, NumPy 1.24.3, pandas 2.2.3, scikit-learn 1.4.2 and PyTorch 2.4.1 on CPU. The neural seed-level AP values were 0.1280, 0.1264 and 0.1289 locally and 0.1335, 0.1271 and 0.1274 with all four feature blocks. Table~\ref{tab:results} scores the combined predictions.
 
 \bibliographystyle{ACM-Reference-Format}
 \balance
 \bibliography{references}
-
 \end{document}
