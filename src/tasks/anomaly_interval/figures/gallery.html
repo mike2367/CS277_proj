@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LagHurdle | Research figures</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#f4f6f8;color:#142e41;font:15px/1.5 system-ui,sans-serif}
+main{max-width:1280px;margin:auto;padding:24px 4vw 80px}h1,h2,h3,p{margin:0}h1{font:600 clamp(29px,4.5vw,46px)/1.12 Georgia,serif;letter-spacing:-1px}
+h2{font-size:23px;margin:22px 0 12px}h3{font-size:16px}p{color:#465e70}small{font-size:12px;letter-spacing:1.6px;color:#126e68;font-weight:700}
+nav{display:flex;flex-wrap:wrap;gap:7px;margin:20px 0}a,button,select{color:#155a75;font:inherit}
+nav a{padding:5px 11px;background:white;border:1px solid #d6e1e6;border-radius:5px;text-decoration:none;font-size:14px}
+nav a:hover,button:hover{background:#e4f3f2}button{cursor:pointer;border:0;background:transparent;font-weight:600}
+.intro{margin:10px 0}.graph,.plot{background:#fff;border:1px solid #d6e1e6;border-radius:9px;padding:18px}
+.graph{display:grid;grid-template-columns: minmax(0,1.6fr) minmax(305px,1fr);gap:24px}
+svg{width:100%;max-height:680px;display:block}svg text{font-family:system-ui;font-size:11px;font-weight:600;fill:#405367}
+svg g{cursor:pointer}svg g:hover text{font-weight:900;fill:#00766d}
+select{max-width:100%;padding:7px;border:1px solid #a8bfc9;border-radius:5px;background:#fff}
+.controls{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}.controls label{font-size:13px}
+#company{margin:3px 0 4px;font-size:22px;line-height:1.17}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-variant-numeric:tabular-nums;font-size:14px}
+td,th{border-bottom:1px solid #e1e9ec;text-align:right;padding:5px}td:first-child,th:first-child{text-align:left}
+td button{padding-left:0}th{color:#526570;font-size:12px}#note{font-size:13px}
+.plots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.plot{display:flex;flex-direction:column;gap:14px;margin:0}
+.plot img{display:block;width:100%;height:auto}.plot a{margin:auto 0}.plot figcaption{font-weight:600}
+.tag{color:#126e68;font-size:11px;margin-left:8px;letter-spacing:.8px}section{scroll-margin-top:10px}
+.top{float:right;font-size:13px;font-weight:500;line-height:36px}
+@media(max-width:840px){main{padding:15px}.graph,.plots{grid-template-columns:1fr}.graph,.plot{padding:11px}}
+</style>
+</head>
+<body><main id="top">
+<small>CS277 &nbsp; / &nbsp; SHANGHAITECH UNIVERSITY</small>
+<h1>LagHurdle research figures</h1>
+<p class="intro" id="summary"></p>
+<nav id="nav" aria-label="Figure categories"></nav>
+<section class="graph">
+<div><svg id="ring" viewBox="-342 -342 684 684" role="img" aria-label="Circular issuer graph with selected incoming links"></svg></div>
+<div>
+<div class="controls"><label for="ticker">Recipient</label><select id="ticker"></select>
+<label><input type="checkbox" id="context" checked> Show full graph</label></div>
+<small id="sector"></small><h2 id="company"></h2>
+<p id="description">Choose an issuer to see its incoming links. Select a source in the table to follow its own links.</p>
+<table><thead><tr><th>Source</th><th>Weight</th><th>Delay (sessions)</th></tr></thead><tbody id="links"></tbody></table>
+<p id="note">Arrowheads mark the recipient. Link weights sum to one before rounding. The graph uses training observations from 2016–2020 and describes predictive associations.</p>
+</div></section>
+<div id="gallery"></div>
+</main>
+<script>
+const {nodes,sections}=/*DATA*/null;
+const $=id=>document.getElementById(id), ns="http://www.w3.org/2000/svg";
+const bySymbol=Object.fromEntries(nodes.map(n=>[n.symbol,n]));
+const make=(kind,attrs={},parent=$("ring"))=>{
+ const el=document.createElementNS(ns,kind);
+ for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);
+ parent.appendChild(el);return el
+};
+function point(n,r=270){return [r*Math.cos(n.angle),-r*Math.sin(n.angle)]}
+const colors=["#14796c","#275b9a","#b44d22"];
+function draw(){
+ const n=bySymbol[$("ticker").value]; $("ring").replaceChildren();
+ const defs=make("defs");
+ colors.forEach((color,i)=>{const marker=make("marker",{id:"tip"+i,viewBox:"0 0 10 10",refX:9,refY:5,markerWidth:4.4,markerHeight:4.4,orient:"auto"},defs);
+ make("path",{d:"M0 0 L10 5 L0 10Z",fill:color},marker)});
+ const path=(u,v)=>{const [a,b]=point(u,262),[c,d]=point(v,262);
+ return "M"+a+" "+b+" Q"+(.32*(a+c)+.065*(b-d))+" "+(.32*(b+d)-.065*(a-c))+" "+c+" "+d};
+ if($("context").checked)for(const v of nodes)for(const [src] of v.sources)
+  make("path",{d:path(bySymbol[src],v),stroke:"#8caabe","stroke-opacity":.21,"stroke-width":.65,fill:"none"});
+ $("links").replaceChildren();
+ const sources=new Set();
+ for(const [src,w,t] of n.sources){
+  const idx=t===0?0:t<=2?1:2; sources.add(src);
+  const line=make("path",{d:path(bySymbol[src],n),stroke:colors[idx],"stroke-width":1+w*9,"marker-end":"url(#tip"+idx+")",fill:"none"});
+  const row=$("links").insertRow();const btn=document.createElement("button");btn.textContent=src;btn.style.color=colors[idx];
+  btn.onclick=()=>pick(src);row.insertCell().appendChild(btn);row.insertCell().textContent=w.toFixed(4);row.insertCell().textContent=t;
+  row.onmouseenter=()=>line.setAttribute("stroke-width",5);row.onmouseleave=()=>line.setAttribute("stroke-width",1+w*9)
+ }
+ for(const v of nodes){
+  const active=v===n||sources.has(v.symbol),g=make("g"),[x,y]=point(v);
+  g.onclick=()=>pick(v.symbol);make("title",{},g).textContent=v.symbol+" · "+v.name;
+  make("circle",{cx:x,cy:y,r:v===n?7:active?5.5:3.7,fill:v.color,stroke:active?"#142e41":"white","stroke-width":active?1.7:.5},g);
+  const [tx,ty]=point(v,281),deg=-v.angle*180/Math.PI+(x<0?180:0);
+  const text=make("text",{transform:"translate("+tx+" "+ty+")rotate("+deg+")","text-anchor":x<0?"end":"start",dy:"0.35em"},g);
+  text.textContent=v.symbol;if(active){text.style.fill="#061925";text.style.fontWeight=900}
+ }
+ $("sector").textContent=n.symbol+"  /  "+n.group.toUpperCase();$("company").textContent=n.name;
+}
+function pick(symbol){$("ticker").value=symbol;draw()}
+for(const ticker of Object.keys(bySymbol).sort())$("ticker").add(new Option(ticker,ticker));
+$("ticker").onchange=draw;$("context").onchange=draw;pick("TGT");
+const all=Object.values(sections).flat();
+$("summary").textContent=nodes.length+" issuers, "+nodes.reduce((s,n)=>s+n.sources.length,0)+" directed links and "+all.length+" figures. Select a plot to view it at full resolution.";
+for(const [key,entries] of Object.entries(sections)){
+ const section=document.createElement("section");section.id=key;
+ const label=key[0].toUpperCase()+key.slice(1).replaceAll("_"," ");
+ const nav=document.createElement("a");nav.href="#"+key;nav.textContent=label;$("nav").appendChild(nav);
+ const title=document.createElement("h2");title.textContent=label;
+ const topLink=document.createElement("a");topLink.href="#top";topLink.textContent="Back to graph";topLink.className="top";title.appendChild(topLink);section.appendChild(title);
+ const grid=document.createElement("div");grid.className="plots";
+ for(const [name,caption,paper] of entries){
+  const fig=document.createElement("figure");fig.className="plot";const fc=document.createElement("figcaption");fc.textContent=caption;
+  if(paper){const badge=document.createElement("span");badge.className="tag";badge.textContent="IN REPORT";fc.appendChild(badge)}
+  const a=document.createElement("a");a.href=name+".png";const img=document.createElement("img");img.alt=caption;img.src=a.href;
+  a.appendChild(img);fig.append(fc,a);grid.appendChild(fig)
+ }
+ section.appendChild(grid);$("gallery").appendChild(section)
+}
+</script></body></html>

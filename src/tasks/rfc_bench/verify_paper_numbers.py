@@ -1,6 +1,6 @@
 """Re-derive every number quoted in the member-3 documents from the canonical facts file.
 
-Reads ``docs/ref/paper_facts.json`` (built from the ACL 2026 body tables) and scans the
+Reads ``data/reference/rfc_bench/paper_facts.json`` (built from the ACL 2026 body tables) and scans the
 member-3 markdown/HTML for numeric claims, printing three buckets:
 
   MATCH      the number is a cell of a body table (or its percentage form)
@@ -190,7 +190,7 @@ def scan(path: Path, facts: dict, buckets: dict) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--facts", type=Path, default=paths.REPO / "docs" / "ref" / "paper_facts.json")
+    ap.add_argument("--facts", type=Path, default=paths.REPO / "data/reference/rfc_bench/paper_facts.json")
     ap.add_argument("--docs", type=Path, default=paths.RESULTS)
     ap.add_argument("--report", type=Path, default=None, help="write the full bucket listing here")
     ap.add_argument("--skip", nargs="*", default=list(SKIP_DEFAULT),

@@ -1,6 +1,6 @@
 # Demo vs 完整工程差距盘点
 
-> 对照基准：`CS277_proj/docs/Event-Driven_AIVP_WorkPipeline.md`（Phase 0–6）
+> 对照基准：`CS277_proj/docs/history/Event-Driven_AIVP_WorkPipeline.md`（Phase 0–6）
 > Demo 现状：`CS277_proj/demo/`（PLAN.md D0–D4 全部完成，2026-11-22）
 > 结论：demo 覆盖了每段的最薄切片；标签构造最接近工程形态，预测侧完全是占位。
 

@@ -13,7 +13,8 @@ from src.tasks.anomaly_interval.final_evaluation import (
     bootstrap_ap, clean_json, daily_top_k, event_set_evaluation, isolated_events, next_close_check,
 )
 from src.tasks.anomaly_interval.final_panel import FILINGS, PRICES, select_issuers
-from src.tasks.anomaly_interval.final_figures import PLOTS
+from src.tasks.anomaly_interval.final_figures import PLOTS, selection
+from src.tasks.anomaly_interval.figure_data import load_tables
 from src.tasks.anomaly_interval.final_sensitivity import detect
 from src.tasks.anomaly_interval.labels import runs_hysteresis
 from src.tasks.anomaly_interval.labels.evaluation import block_bootstrap_diff
@@ -27,13 +28,41 @@ from src.utils.paths import REPO
 class ReportTests(unittest.TestCase):
     def test_figures_match_report_and_docs(self):
         source = (REPO / "report/main.tex").read_text(encoding="utf-8")
-        names = set(re.findall(r"\\includegraphics(?:\[.*?\])?\{figures/([^}]+)\}", source))
-        self.assertEqual(names, {name + ".png" for name in PLOTS})
-        for folder in ("docs", "report"):
-            self.assertEqual(names, {p.name for p in (REPO / folder / "figures").glob("*.png")})
+        names = selection(source)
+        self.assertTrue({"method/pipeline", "graph/circular"} <= names < set(PLOTS))
+        for folder, expected in [("docs", set(PLOTS)), ("report", names)]:
+            base = REPO / folder / "figures"
+            self.assertEqual({p.relative_to(base).as_posix() for p in base.rglob("*.png")},
+                             {name+".png" for name in expected})
         for name in names:
-            file = Path("figures") / name
+            file = Path("figures") / (name+".png")
             self.assertTrue((REPO / "docs" / file).read_bytes() == (REPO / "report" / file).read_bytes(), name)
+        self.assertFalse(list((REPO / "report").rglob("*.json")))
+        self.assertFalse(list((REPO / "report").rglob("*.csv")))
+
+    def test_graph_data_and_gallery(self):
+        r = load_tables(REPO / "results")
+        links = r["edges"]
+        self.assertEqual(set(r["metadata"]["tickers"]), set(r["issuers"].index))
+        self.assertEqual(set(links.recipient), set(r["issuers"].index))
+        self.assertEqual(len(links), 696)
+        self.assertFalse(links.duplicated(["source", "recipient"]).any())
+        self.assertFalse((links.source == links.recipient).any())
+        self.assertTrue(links.delay.between(0, 5).all())
+        np.testing.assert_allclose(links.groupby("recipient").weight.sum(), 1.)
+        np.testing.assert_array_equal(np.bincount(links.delay), r["graph"]["lags"])
+        for _, group in links.groupby("recipient"):
+            self.assertTrue(group.weight.is_monotonic_decreasing)
+            self.assertEqual(group.incoming_rank.tolist(), list(range(1, 9)))
+        html = (REPO / "docs/figures/index.html").read_text(encoding="utf8")
+        payload = json.loads(re.search(r"const \{nodes,sections\}=(.+);", html).group(1))
+        plots = {name for section in payload["sections"].values() for name, _, _ in section}
+        self.assertEqual(plots, set(PLOTS))
+        self.assertEqual(len(payload["nodes"]), len(r["issuers"]))
+        for node in payload["nodes"]:
+            incoming = links[links.recipient == node["symbol"]]
+            self.assertEqual([x[0] for x in node["sources"]], incoming.source.tolist())
+            np.testing.assert_allclose([x[1:] for x in node["sources"]], incoming[["weight", "delay"]])
 
 
 class CalendarTests(unittest.TestCase):
@@ -60,7 +89,7 @@ class CalendarTests(unittest.TestCase):
         self.assertEqual(t.max()+9, len(cal)-1)
 
     def test_edgar_cross_check_and_study_end(self):
-        checks = pd.read_csv(REPO / "report/edgar_checks.csv", dtype=str)
+        checks = pd.read_csv(REPO / "data/audits/edgar_checks.csv", dtype=str)
         cal = pd.DatetimeIndex(pd.read_csv(PRICES, usecols=["date"]).date.unique()).sort_values()
         sec = load_sec_8k_events(FILINGS, cal, list(checks.ticker), "2020-12-31").set_index("canonical_id")
         self.assertEqual(len(checks), 18)

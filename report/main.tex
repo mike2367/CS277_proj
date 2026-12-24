@@ -8,7 +8,6 @@
 \pagestyle{plain}
 \emergencystretch=1.5em
 \newcommand{\E}{\mathbb{E}}
-\newcommand{\ind}{\mathbf{1}}
 \newcommand{\risk}{\widehat{p}}
 \newcommand{\NA}{\textemdash}
 
@@ -20,43 +19,44 @@
 \renewcommand{\shortauthors}{CS277 Project Team}
 
 \begin{abstract}
-At each market open, which stocks are likely to enter an unusually large return interval, and how long might it last? We study 87 US issuers using time-stamped regulatory filings and daily prices. We define an interval by comparing a stock's cumulative abnormal returns with its own historical distribution. On 42,804 stock-days in 2022--2023, 5.20\% meet this definition. Adding filing indicators to a price model raises average precision from 0.0726 to 0.1272. Aggregating information from the other issuers raises it to 0.1372. Learning directed links and delays between firms yields no clear further gain. A hybrid of boosted trees and a gated competing-risks network achieves average precision of 0.1368 and the highest observed interval F1 of 0.1549. At four alerts per session, it identifies 17.51\% of positive stock-days. These forecasts concentrate risk, but endpoint uncertainty, calibration drift and weak directional accuracy limit their use.
+Corporate disclosures can precede large price changes that persist for several trading sessions. We estimated the probability, timing and magnitude of abnormal return intervals from filings and market observations available at the opening. We fitted models on 87 US issuers and evaluated them on 42,804 stock-days in 2022 and 2023. Intervals occurred on 5.20\% of these stock-days. Adding filing indicators to a price model increased average precision from 0.0726 to 0.1272. Including market-wide activity increased it to 0.1372. A directed graph of issuer pairs with estimated delays gave no clear additional improvement. A mixture of boosted trees and a neural model achieved the highest observed interval F1 (0.1549). Its four highest-ranked stocks each morning accounted for 17.51\% of positive stock-days. Filing information improved risk ranking, but the forecasts underestimated absolute risk and often missed the end of an interval.
 \end{abstract}
-
-\keywords{event studies, anomaly intervals, competing risks, financial networks, calibration}
+\keywords{event studies, abnormal returns, competing risks, financial networks}
 \maketitle
 \pagestyle{plain}
 \raggedbottom
 
 \section{Introduction}
-Netflix and Apple both filed earnings information after the close in January 2022. At the next open our model assigned each stock about a 30\% probability of an abnormal return interval. Netflix subsequently crossed its historical threshold and stayed in the interval for seven sessions. Apple never crossed its threshold. These cases illustrate a practical forecasting problem. A disclosure can identify when to pay attention even when its direction and the duration of any response remain uncertain.
+A firm can disclose earnings after the market closes or shortly before the next opening. At that opening, the filing is observable but the closing price response is unknown. Two firms may have similar disclosure histories and different subsequent price paths. A forecast of the probability of an unusually large movement therefore answers a different question from a forecast of its direction.
 
-We ask three questions. First, how much information do pre-open filings add to recent returns and volatility? Second, does it matter \emph{which} other companies filed, or does the overall concentration of disclosures convey most of the signal? Third, how well can a model estimate the timing, size and cross-sectional extent of a response once it identifies an elevated risk?
+Event studies measure returns relative to a model of expected performance. Patell~\cite{patell1976corporate} accounted for uncertainty in the estimated normal return, and Boehmer et al.~\cite{boehmer1991event} examined the effect of changing return variance. We used a standardized return path to define an interval and estimated the thresholds separately for each issuer. This definition permits a response to start after the first session and to continue beyond the observation window.
 
-The unit of prediction is one stock at one opening. We include openings without filings, since a monitoring system must also rank them. Each row has a ten-session outcome window. Adjacent rows can therefore reflect the same price movement. Our counts describe forecast opportunities, and we keep complete trading days together when estimating uncertainty.
+Financial text models use news content to predict returns~\cite{schumaker2009azfintext}. Predictive relations between firms may also reflect economic links~\cite{cohen2008economic} or dependencies learned from historical observations~\cite{feng2019temporal}. A broad increase in filings or volatility could explain an apparent advantage of a peer model. We therefore compared issuer-specific forecasts with models that included market aggregates, industry groups and directed links. We changed the sources or delays of the links while retaining the other inputs.
 
-\section{Related work}
-Event studies measure deviations from expected returns around an announcement. Patell's forecast adjustment accounts for uncertainty in the estimated normal return~\cite{patell1976corporate}. Boehmer et al.~\cite{boehmer1991event} show why changing return variance can distort event-study inference. We use these ideas to construct an empirical label. The threshold is a property of the chosen reference sample and horizon.
+Our primary observation was an issuer at one market opening, including openings without a filing. We evaluated occurrence, onset, direction, duration and peak magnitude. A separate analysis measured which other issuers entered an interval on mornings with a single material filing.
 
-AZFinText links financial news to short-term price forecasts~\cite{schumaker2009azfintext}. We separate what can be learned from the type and timing of a filing from what headlines add during their shorter coverage period. Economic links between firms can predict delayed returns~\cite{cohen2008economic}, and relational ranking models exploit cross-stock dependencies~\cite{feng2019temporal}. Our controls retain the same market information while changing the identity and timing of peers.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.98\textwidth]{figures/method/pipeline.png}
+\caption{\textbf{Information available at the opening and subsequent outcome measurement.} (a) The model uses filings accepted before the opening and prices through the preceding close. (b) The closing prices of the next ten sessions determine the observed interval. The two paths meet at evaluation.}
+\Description{Earlier filings and prior closes enter the prediction model. Closing returns from the outcome window enter the label calculation separately.}
+\label{fig:pipeline}
+\end{figure*}
 
-We adapt discrete competing-risks prediction~\cite{lee2018deephit} to positive and negative onsets. A single probability distribution represents both causes and the possibility of no interval. We compare this model with cause-specific proportional hazards~\cite{cox1972,breslow1974}. To assess interval forecasts, we use the fraction of each observed and predicted range that overlaps its counterpart~\cite{tatbul2018precision}.
+\section{Methods}
+\subsection{Data and partitioning}
+The price file contained 99 symbols across 2,264 trading sessions from January 2015 to December 2023. The collection procedure requested Yahoo Finance prices with a Stooq fallback. The archive does not identify the provider for each record. We used adjusted closing prices and trading volume.
 
-\section{Data and forecast protocol}
-\subsection{Issuer selection and coverage}
-The price file contains 99 symbols over 2,264 trading sessions from January 2015 to December 2023. The collection script requests Yahoo Finance prices with a Stooq fallback. The stored file does not identify the provider used for each row. We use its adjusted-close and volume fields.
+We selected issuers using observations through December 2020. Four symbols had incomplete price histories, one had zero trading volume on a training day, one lacked an industry code and five lacked a training-period filing. For the issuer with two share classes, we kept the alphabetically first ticker. The resulting panel comprised 87 distinct SEC issuers. The original candidate list and industry codes are retrospective snapshots. The sample may therefore reflect survivorship and changes in industry classification.
 
-We select issuers using the history available through December 2020. Four symbols lack complete positive price histories, one has zero trading volume during 2016--2020, one is an exchange-traded fund without an industry code, and five have no qualifying history of Form 8-K filings in the archive by the cutoff. We retain the alphabetically first ticker for the one issuer with two share classes. The resulting 87 issuers form a fixed panel. The original candidate list and industry metadata are retrospective snapshots, so the sample can reflect survivorship and changes in industry classification. We do not treat it as a historical index portfolio.
+We converted SEC acceptance times to New York time and assigned each Form 8-K or amendment to the first scheduled 09:30 opening strictly after acceptance (Figure~\ref{fig:pipeline}). We excluded records outside the trading calendar and retained 10,897 distinct issuer--accession pairs. The acceptance time establishes when the filing was available. A separate press release may have appeared earlier.
 
-\subsection{What is observable at the open?}
-We convert SEC acceptance timestamps to New York time and assign each filing to the first scheduled 09:30 opening strictly after acceptance. A filing at exactly 09:30 first enters the next session. We discard timestamps outside the trading calendar. We keep 10,897 distinct issuer--accession pairs, including amendments, and combine filings assigned to the same opening into binary indicators. Acceptance time records public filing availability. An earnings press release may precede it.
+We compared the acceptance time and Item 2.02 field of 18 filings with the corresponding EDGAR index pages. All 18 agreed. For example, Netflix filed at 16:01:51 on January 20, 2022, so its first eligible session was January 21. Home Depot filed at 06:14:11 on February 22 and entered that day's forecast.\footnote{SEC accession numbers \href{https://www.sec.gov/Archives/edgar/data/1065280/000106528022000035/0001065280-22-000035-index.htm}{0001065280-22-000035} and \href{https://www.sec.gov/Archives/edgar/data/354950/000035495022000025/0000354950-22-000025-index.htm}{0000354950-22-000025}.}
 
-We checked the acceptance time and Item 2.02 field for 18 filings against their EDGAR index pages and verified the corresponding opening dates. All 18 matched. For example, the Netflix filing accepted at 16:01:51 on January 20 maps to January 21, while Home Depot's 06:14:11 filing on February 22 maps to that morning.\footnote{SEC accession numbers \href{https://www.sec.gov/Archives/edgar/data/1065280/000106528022000035/0001065280-22-000035-index.htm}{0001065280-22-000035} and \href{https://www.sec.gov/Archives/edgar/data/354950/000035495022000025/0000354950-22-000025-index.htm}{0000354950-22-000025}. The source ledger accompanies this report.} No independent human panel annotated abnormal returns or attributed them to disclosures.
-
-We use reported item codes to flag earnings, transactions, restructuring or impairment, executive changes and Regulation FD disclosures. We call these categories \emph{material} for the purposes of the experiment. A priority rule assigns one category to each filing, with earnings first. The label does not depend on this classification except through the reference sample used to calibrate thresholds.
+We classified a filing as material if it reported earnings, transactions, restructuring or impairment, executive changes or Regulation FD disclosures. A priority rule assigned one category per filing, giving earnings precedence. Binary indicators combined filings assigned to the same opening.
 
 \begin{table}[t]
-\caption{Chronological splits. Each last opening has nine further sessions inside its own split. The 2015 history initializes rolling features.}
+\caption{\textbf{Chronological splits.} Each last opening has nine further sessions inside its own split. The 2015 history initializes rolling features.}
 \label{tab:splits}
 \centering\small
 \begin{tabular}{@{}lrrrr@{}}
@@ -70,94 +70,67 @@ Test 2022--23 & Dec 15, 2023 & 42,804 & 2,227 & 5.20\%\\
 \end{tabular}
 \end{table}
 
-\subsection{Splits and model selection}
-An opening $t$ belongs to a split only if its entire outcome window $[t,t+9]$ lies inside that split. This removes the last nine possible anchors before each boundary and retains the final complete window. The test period contains 492 openings (Table~\ref{tab:splits}). Prices and realized shocks used as features end at the preceding close. Historical inputs can cross the boundary into earlier periods.
+We retained an anchor $t$ only if all ten sessions from $t$ to $t+9$ were in the same partition (Table~\ref{tab:splits}). This removed nine anchors at each boundary. Historical features could include earlier partitions. We estimated reference thresholds, graph edges, intensity bins and model parameters on the training sample. We used validation data to select neural checkpoints, temperatures and classification thresholds. Earlier project analyses examined the same test years.
 
-We use training data to set thresholds, estimate graph edges, construct intensity bins and fit model parameters. Validation determines the neural checkpoint, probability scaling and alert thresholds for interval and set F1. The fixed daily alert budget requires no fitted threshold. Earlier project iterations examined the same test years. The revised evaluation is chronological, but its confidence intervals do not account for research choices across iterations.
+\subsection{Abnormal returns}
+Let $r_{vt}$ denote the adjusted close-to-close return of issuer $v$ on session $t$. We fitted a Huber regression~\cite{huber1964robust} with an intercept, the mean return of the other issuers, four weekday indicators, 20-session market volatility and standardized log volume over 20 sessions. At each refit date $d$ we used sessions $[d-123,d-4]$. We refitted every five sessions.
 
-\section{Defining an abnormal interval}
-\subsection{Normal returns}
-For stock $v$ on session $t$, let $r_{vt}$ be its adjusted close-to-close return. We estimate a robust regression~\cite{huber1964robust} with an intercept, the equal-weight return of the other stocks, four weekday indicators, 20-session market volatility and a 20-session standardized log-volume measure. At a refit date $d$ the regression uses $[d-123,d-4]$. We update the coefficients every five sessions. Let $x_{vt}$ be the contemporaneous regressors used to measure the realized outcome. Define
+Let $X_v$ be the most recent training design, $x_{vt}$ the contemporaneous regressors and $\widehat\beta_v$ the estimated coefficients. We used six reweighting steps with tuning constant 1.345 and ridge parameter $\epsilon=10^{-8}$. We clipped the absolute residuals at three scaled median absolute deviations before computing their root mean square $\widehat\sigma_v$. The abnormal return $a_{vt}$ and leverage-adjusted residual $u_{vt}$ were
 \begin{align}
  a_{vt}&=r_{vt}-x_{vt}^{\top}\widehat\beta_v,\\
- u_{vt}&=\frac{a_{vt}}{\widehat s_v\sqrt{1+x_{vt}^{\top}(X_v^\top X_v+\epsilon I)^{-1}x_{vt}}}.
+ u_{vt}&=\frac{a_{vt}}{\widehat\sigma_v\sqrt{1+x_{vt}^{\top}(X_v^\top X_v+\epsilon I)^{-1}x_{vt}}}.
 \end{align}
-The design matrix $X_v$ comes from the last refit. We use six Huber reweighting steps with tuning constant 1.345, ridge $\epsilon=10^{-8}$ and a root mean squared residual scale capped at three scaled median absolute deviations per residual.
+Let $c_t$ be the cross-sectional root mean square of $u_{vt}$ and $\bar c_t$ its trailing 120-session mean. We set $s_{vt}=u_{vt}\bar c_t/c_t$ to account for common changes in variance. The current close contributes to the outcome and first becomes a predictor at the next opening.
 
-Let $c_t$ be the cross-sectional root mean square of $u_{vt}$ and $\bar c_t$ its 120-session trailing mean. We set $s_{vt}=u_{vt}\bar c_t/c_t$ to reduce the effect of market-wide variance changes. These same-session measurements enter the outcome. Their use as predictors starts at the next opening.
-
-\subsection{Thresholds, endpoints and censoring}
-For a forecast at $t$, define the signed cumulative score and its running-window maximum by
+\subsection{Interval definition}
+For forecast offsets $k=1,\ldots,10$, we computed
 \begin{equation}
  Z_{vt}(k)=\frac{1}{\sqrt{k}}\sum_{j=0}^{k-1}s_{v,t+j},
- \qquad Q_{vt}=\max_{1\le k\le 10}|Z_{vt}(k)|.
+ \qquad Q_{vt}=\max_k |Z_{vt}(k)|.
 \end{equation}
-For each stock we form a reference distribution from complete training windows whose opening lies more than three sessions from any material filing by that issuer. Every issuer had at least 200 eligible anchors. The high threshold is the 95th percentile of $Q$ and the low threshold is the 85th percentile of pooled absolute path values, capped at the high threshold.
+The reference distribution for each issuer used complete training windows whose anchors lay more than three sessions from a material filing by that issuer. All issuers had at least 200 such anchors. The high threshold was the 95th percentile of $Q$. The lower threshold was the 85th percentile of the pooled absolute path values, capped at the high threshold.
 
-A high threshold alone can discard a large initial jump as the denominator grows. We therefore take the first contiguous run above the low threshold that reaches the high threshold and satisfies the persistence rule. The minimum length is the smallest integer of at least two for which the mean number of high-threshold runs of that length or longer is at most 0.05 per reference window. It was two for every issuer. This rule can assign an onset before the first crossing of the high threshold. It defines a retrospective target for a pre-open forecast.
+We took the first consecutive run of $|Z|$ at or above the lower threshold that reached the high threshold and met a minimum length. We chose the smallest length of at least two for which the mean number of high-threshold runs of that length or longer was at most 0.05 per reference window. The selected length was two for every issuer. Onset could precede the first high crossing.
 
-An accepted run has onset $T$, final observed session $U$, duration $D=U-T+1$, sign $R$ given by the sum of $a_{vt}$ over the run and peak intensity $V=\max_{T\le k\le U}|Z_{vt}(k)|$. We record $U=10$ as right-censored. If no run qualifies, $\delta=0$ and the conditional targets are undefined. Figure~\ref{fig:paths} shows three examples.
+A qualifying run defined occurrence $\delta=1$, onset $T$, observed endpoint $U$ and length $D=U-T+1$. The direction $R$ was the sign of the sum of abnormal returns in the run. The intensity $V$ was its maximum $|Z|$. We treated lengths with $U=10$ as right-censored. When no run qualified, $\delta=0$ and the conditional outcomes were undefined.
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=.98\textwidth]{figures/examples.png}
-\caption{First Item 2.02 openings of 2022 for Netflix, Apple and Home Depot. Dots show realized cumulative scores. Dashed lines mark the high threshold and dotted lines the lower persistence threshold. Shading marks the observed interval. The probability above each path comes from the hybrid before any of these ten closing prices was available.}
-\Description{Netflix and Home Depot have negative intervals lasting seven and six sessions. Apple stays within the high threshold.}
-\label{fig:paths}
-\end{figure*}
+\subsection{Issuer, market and peer features}
+We combined 14 price variables with ten filing features. Prices supplied recent returns, volatility, standardized shocks, volume and market summaries. Filing features described presence, category, recent activity, time since the previous filing and whether the previous earnings filing was 58--68 sessions earlier.
 
-\subsection{How often do filings precede an interval?}
-The mean training reference hit rate is 2.44\% under the high threshold alone and 4.81\% under the two-threshold rule. These are empirical rates for overlapping windows. They provide no distribution-free guarantee on future error rates.
+Each relation matrix aggregated ten features of other issuers. These measured current and delayed filing activity, recent earnings, signed and absolute shocks, return history and volatility. The market matrix weighted all other issuers equally. The industry matrix assigned unit weight to peers with the same two-digit Standard Industrial Classification (SIC) code. For issuers with fewer than two such peers, we added half-weight links to other members of a broader industry group. We subdivided manufacturing into three groups. Rows with neighbors summed to one. Empty rows contributed zero.
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=.96\textwidth]{figures/fig_stage1_lift.png}
-\caption{Interval rates by filing status. Counts in parentheses are test stock-days. The single rule requires two consecutive high values. The two-threshold rule allows persistence above the lower threshold. The isolated earnings group is a subset of earnings.}
-\Description{For earnings, the hit rate rises from 17.57 percent to 29.46 percent under the two-threshold rule.}
-\label{fig:events}
-\end{figure*}
-
-Earnings stand out under either rule (Figure~\ref{fig:events}). Of 740 earnings stock-days, 218 enter an interval, compared with 1,182 of 30,235 stock-days without any issuer filing within three sessions on either side. The ratio is 7.54. The isolated subset excludes nearby filing days and requires the absolute standardized three-session pre-event sum, divided by $\sqrt{3}$, to be below two. Its rate is 29.72\%. The vote row uses Item 5.07 directly and has just five positives. These comparisons use information about later filings only to describe the cohorts. They cannot establish that an announcement caused a return movement.
-
-\section{Forecasting models}
-\subsection{Local information and market context}
-The local feature vector has 14 price and market variables and ten filing variables. Price information includes one-, three-, five- and twenty-session returns, short and long volatility, their ratio, recent standardized shocks, log-volume, market return and market volatility. The filing block records the presence and category of an 8-K, recent material activity, time since the previous filing and whether 58--68 sessions have elapsed since the previous earnings filing. The market comparison asks what contemporaneous filing breadth and aggregated peer histories add.
-
-Each relation matrix aggregates ten features of other issuers. These describe current and lagged material filings, recent earnings activity, signed and absolute lagged shocks, recent peak shocks and sustained movements, two return summaries and volatility. A lag of zero is valid for a public filing. Every realized shock uses a delay of at least one session.
-
-\paragraph{Market and industry.}
-The market matrix gives equal weight to every other issuer. The industry matrix assigns unit weight to peers in the same two-digit Standard Industrial Classification (SIC) group. Where fewer than two peers qualify, we add half-weight links to other members of a broader project group. We subdivide manufacturing into three such groups. Rows with neighbors are normalized to sum to one. An empty row contributes zero. Market and industry features use a one-session delay in their lag channels.
-
-\paragraph{Directed peers.}
-For each source $u$, let $E_{ut}$ indicate a material filing at open $t$. For candidate lags $\tau=0,\ldots,5$ we estimate the excess absolute shock of recipient $v$ using only training pairs. With $n_{u\tau}$ eligible source events and $[x]_+=\max(x,0)$, the score is
+For each source $u$ and recipient $v\ne u$, we considered delays $\tau=0,\ldots,5$. Let $E_{ut}$ indicate a material filing and $n_{u\tau}$ count source events with both sessions in training. We estimated the excess absolute shock after a filing as
 \begin{equation}
  b_{vu}(\tau)=\frac{n_{u\tau}}{n_{u\tau}+15}
  \left[\overline{|s_{v,t+\tau}|}_{\,E_{ut}=1}
-       -\overline{|s_v|}\right]_+ .
+       -\overline{|s_v|}\right]_+ ,
 \end{equation}
-We take the highest score and its lag, using a default lag of one when all scores are zero. We divide scores by the largest score across pairs, blend equally with positive return correlations restricted to the top 20 peers, then retain up to eight incoming sources per recipient. Self-links are excluded. This produces 696 edges. One channel uses the sign of the training cross-product between source shocks on filing days and recipient shocks at the selected lag.
+where $[x]_+=\max(x,0)$. We retained the earliest maximizing delay, with a default of one if all scores were zero. We divided the pairwise maxima by the global maximum and averaged them with positive return correlations restricted to the top 20 sources per recipient. We retained the eight highest positive weights and normalized each row. The sign of the training cross-product of source and recipient shocks supplied a signed feature.
 
-Let $g_M$, $g_I$ and $g_P$ denote the three aggregate vectors. We supply the model with
+The graph used in the model contained 696 directed links (Figure~\ref{fig:graph}). For example, Home Depot supplied the largest incoming weight for Target (0.261, one session). A filing feature used the selected delay $\tau$, whereas a realized shock used $\max(1,\tau)$. Market and industry features used one session in their delayed channels. A static control fixed all peer delays at one. A rewired control reassigned sources within each row while preserving the weights, signs and delays.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.93\textwidth]{figures/graph/circular.png}
+\caption{\textbf{Directed relations fitted on 2016--2020 observations.} Issuers occupy the same positions in both panels, grouped by industry. (a) All 696 links among 87 issuers. Arrowheads are omitted for clarity. (b) Only the link with the largest incoming weight for each recipient is shown. Arrows point from source to recipient. Color indicates the fitted delay and line width increases with weight. All eight incoming links per issuer enter the model.}
+\Description{Two circular diagrams show all fitted links and a subset of 87 strongest incoming links. The node order is identical across diagrams.}
+\label{fig:graph}
+\end{figure*}
+
+\subsection{Models}
+Let $g_M$, $g_I$ and $g_P$ denote market, industry and peer aggregates. The full feature vector comprised four blocks,
 \begin{equation}
- x=\big[x_{\rm local},\ g_M,\ g_I-g_M,\ g_P-g_I\big].
+ x=\big[x_{\rm local},\ g_M,\ g_I-g_M,\ g_P-g_I\big]\in\mathbb R^{54}.
 \end{equation}
-The differences describe deviations from the broader aggregate. To isolate timing, the static control keeps the weights and sets all delays to one. To test peer identity, the rewired control randomly reassigns distinct non-self sources within each row while preserving the weights, signs and delays.
+We fitted histogram gradient boosting (HGB) to occurrence on all training rows and separate classifiers to joint onset and sign, duration and peak intensity on positive rows. The occurrence model used up to 150 iterations at depth four. The conditional models used up to 80 iterations at depth three. All used a learning rate of 0.05. We mixed a 5\% training prior into each conditional distribution. The duration classifier used observed length as a category.
 
-\subsection{Occurrence, onset and conditional outcomes}
-\paragraph{Tree models.}
-We fit histogram gradient boosting (HGB) to occurrence on all training rows. Three further classifiers use positive rows to predict the joint onset and sign, duration, and peak intensity. We allow up to 150 iterations at depth four for occurrence and 80 iterations at depth three for the conditional models. The learning rate is 0.05. We mix 5\% of a smoothed training prior into each conditional distribution. The duration classifier treats the observed length as a category even at the boundary. The neural duration model below uses the censoring indicator.
+LagHurdleNet encoded each block with two layers of width 40, layer normalization and GELU activations. A softmax gate weighted the encodings. The network added a projection of the local features to the weighted encodings and applied a residual layer. The local network used only the local encoder.
 
-\paragraph{LagHurdleNet.}
-Each feature block passes through a two-layer encoder of width 40 with layer normalization and GELU activations. A gate maps the concatenated encodings to softmax weights. The network adds a projection of the local features to the weighted sum of the encodings and applies a residual layer. The local network uses only the local encoder. Both variants share the following output definitions.
-
-A 21-way softmax allocates probability $p_0$ to no interval and $p_{kr}$ to onset $k$ with sign $r\in\{-,+\}$. Consequently,
+A 21-class softmax assigned mass $p_0$ to no interval and $p_{kr}$ to each onset and sign $r\in\{-,+\}$. This discrete competing-risks representation follows DeepHit~\cite{lee2018deephit}. We omitted its ranking term. The occurrence probability and cumulative incidence were
 \begin{equation}
- \risk=1-p_0,\qquad
- F(k)=\sum_{j=1}^k\sum_{r\in\{-,+\}}p_{jr}.
+ \risk=1-p_0,\qquad F(k)=\sum_{j=1}^k\sum_r p_{jr}.
 \end{equation}
-The loss for this head is the negative log probability of the observed class. The network uses a joint mass function, as in DeepHit~\cite{lee2018deephit}, with a separate duration and intensity objective. We omit the cause-specific ranking loss.
-
-The other heads receive the latent state and expected onset conditional on a hit. The duration distribution $q$ has bins $1,\ldots,10,11+$. For observed length $d$, its loss is
+The onset loss $L_T$ was the negative log probability of the observed class. The other heads used the latent state and expected onset conditional on occurrence. For duration probabilities $q$ on $1,\ldots,10,11+$ and observed length $d$, we used
 \begin{equation}
  L_D =
  \begin{cases}
@@ -165,27 +138,41 @@ The other heads receive the latent state and expected onset conditional on a hit
  -\log \sum_{j\ge d}q_j & U=10 .
  \end{cases}
 \end{equation}
-Intensities use 20 training quantile bins represented by their within-bin medians. We combine cross-entropy $L_V$ with the continuous ranked probability score (CRPS)~\cite{gneiting2007strictly}. For a draw $X$ from the predicted discrete distribution and an independent copy $X'$, this score equals $\E|X-V|-\frac12\E|X-X'|$. The training loss adds $0.15[L_D+(L_V+\mathrm{CRPS})/2]$ averaged over positive rows to the onset loss averaged over all rows.
+Intensity used 20 training quantile bins represented by their medians. We combined cross-entropy $L_V$ and the continuous ranked probability score $L_C$~\cite{gneiting2007strictly}. The objective was $L_T+0.15[L_D+(L_V+L_C)/2]$, averaging $L_T$ over all rows and the other terms over positives.
 
-We train for 22 epochs using AdamW, a batch size of 1,024, an initial learning rate of 0.002 and cosine decay. For each of three seeds (277, 278, 279), we retain the checkpoint with the smallest validation occurrence log loss. We average the predictive distributions across these runs.
+We trained for 22 epochs with AdamW, batch size 1,024, initial learning rate 0.002 and cosine decay. For each seed (277, 278, 279), we retained the checkpoint with the lowest validation occurrence log loss. We averaged the resulting predictive distributions.
 
-\paragraph{Calibration and combination.}
-For each fitted supervised model, we choose a scalar temperature on validation log loss~\cite{guo2017calibration}. We rescale the occurrence logit and preserve the conditional distribution given an interval. The hybrid gives equal weight to the scaled lag-aware trees and the scaled multi-scale neural model, then fits a final temperature to the combined occurrence score. When combining models with weights $w_i$, we average conditional heads in proportion to $w_i\risk_i$. This preserves the contribution each model makes to the joint event mass. We recompute the cumulative incidence from the final probability so that $F(10)=\risk$.
+We fitted a scalar temperature by minimizing occurrence log loss on validation data~\cite{guo2017calibration}. The hybrid combined the scaled lag-aware trees and the scaled neural model with equal weights. Conditional distributions were weighted in proportion to the component occurrence probabilities. We fitted a final temperature to the combined occurrence logit and recomputed cumulative incidence so that $F(10)=\risk$.
 
-\paragraph{Additional comparators.}
-We fit a 21-class multinomial logit and a distinct pair of cause-specific Cox regressions on local features. For each sign, the Cox model censors the competing sign at its onset and uses Breslow's treatment of ties. We convert the two estimated hazard increments at each session into a total event probability and allocate it in proportion to the respective increments. Both linear baselines use training priors for duration and intensity. We also evaluate a constant prior and four price-based scores: exponentially weighted volatility, a bipower-normalized jump score inspired by Lee and Mykland~\cite{lee2008jumps}, a two-sided cumulative sum~\cite{page1954continuous} and Isolation Forest~\cite{liu2008isolation}.
+We also fitted multinomial logit and two cause-specific Cox models on local features~\cite{cox1972,breslow1974}. For each sign, we censored observations with the competing sign at its onset. We used Breslow's treatment of ties and allocated daily event mass in proportion to the two hazard increments. Both linear comparators used training priors for duration and intensity. Additional benchmarks were a constant prior, exponentially weighted volatility, a bipower-normalized jump score~\cite{lee2008jumps}, a two-sided cumulative sum~\cite{page1954continuous} and Isolation Forest~\cite{liu2008isolation}.
 
-\section{Evaluation}
-Average precision (AP) is our primary ranking metric because positives are uncommon. We also report area under the ROC curve (AUROC), Brier score and expected calibration error (ECE) in 15 quantile bins. For onset we average the Brier score over sessions 1--10 (IBS). Each onset indicator through session ten is observable. The time-dependent concordance estimate compares incidence at each observed onset with later or event-free rows in a fixed random pool of 8,000 test observations.
+\subsection{Evaluation}
+We used average precision (AP) as the primary measure of occurrence ranking. We also measured the area under the receiver operating characteristic curve (AUROC), Brier score and expected calibration error (ECE) in 15 quantile bins. We averaged the Brier score for cumulative incidence over sessions 1--10 to obtain the integrated Brier score (IBS). For time-dependent concordance, we compared risk at each observed onset with risk on later or event-free observations drawn from a fixed pool of 8,000 test rows.
 
-For interval predictions, we select a risk threshold maximizing binary F1 over 39 validation score quantiles from 0.80 through 0.99. We round conditional mean onset and length to the nearest session, bound length below by two and truncate the endpoint at ten. Range precision averages overlap divided by predicted length over all predicted intervals. Range recall averages overlap divided by observed length over all true intervals. Unmatched intervals receive zero. We report their harmonic mean. Intersection over union (IoU) and endpoint errors are conditional on both intervals being present. An estimated end is compared with the last \emph{observed} session even if the true duration is censored.
+We chose the threshold maximizing binary F1 over 39 validation score quantiles from 0.80 to 0.99. We rounded the conditional mean onset and duration, required at least two sessions and truncated the endpoint at ten. Range precision averaged the fraction of each predicted interval overlapping its observed counterpart. Range recall averaged the fraction of each observed interval covered by its prediction~\cite{tatbul2018precision}. An unmatched interval contributed zero. Range F1 was their harmonic mean. We measured intersection over union (IoU) and endpoint error only when both intervals were present. For censored intervals we scored the last observed session.
 
-We partition the 492 test dates into 24 blocks of 20 trading days and one final block of 12. We draw 25 blocks with replacement 1,000 times, keeping the same dates and issuers for both members of each comparison. The 2.5th and 97.5th percentiles of paired AP differences form the reported intervals. These pointwise intervals reflect test-sample variability conditional on the fitted models. They do not adjust for multiple comparisons or variation from retraining.
+We estimated uncertainty by resampling 24 consecutive blocks of 20 test dates and one final block of 12 dates. Each of 1,000 replicates sampled 25 blocks with replacement, retaining all issuers and using identical draws for both models. We report the 2.5th and 97.5th percentiles of the paired AP differences. These pointwise intervals condition on the fitted models and do not account for retraining, multiple comparisons or prior use of the test years.
 
 \section{Results}
+\subsection{Interval frequency after earnings disclosures}
+The mean reference hit rate across issuers was 2.44\% when a run had to remain above the high threshold and 4.81\% under the two-threshold rule. These are empirical rates in overlapping windows. We used the two-threshold definition for the forecasting task.
+
+In the test period, 218 of 740 earnings stock-days (29.46\%) entered an interval, compared with 1,182 of 30,235 stock-days (3.91\%) with no filing within three sessions on either side. The ratio was 7.54. Among 572 earnings observations with no other nearby filing day and an absolute standardized three-session pre-event sum below two after division by $\sqrt{3}$, 170 (29.72\%) entered an interval. The Item 5.07 shareholder vote group without earnings had five positives among 181 observations. Only these descriptive comparisons used subsequent filings to define groups.
+
+Figure~\ref{fig:paths} illustrates the difference between an estimated risk and an observed interval. The hybrid assigned similar risks to Netflix (31.3\%) and Apple (30.4\%) at their first earnings openings in 2022. The Netflix score exceeded its high threshold on the first session and remained above the lower threshold in absolute value for seven sessions. The Apple score never reached its high threshold.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.98\textwidth]{figures/case_studies/earnings_paths.png}
+\caption{\textbf{Cumulative scores after earnings disclosures.} Points show the signed score at each close. Dashed and dotted lines give the high and low thresholds, respectively. Shading indicates the observed interval. Probabilities were estimated at the opening preceding the first close.}
+\Description{Netflix and Home Depot had negative intervals lasting seven and six sessions. Apple remained within the high threshold.}
+\label{fig:paths}
+\end{figure*}
+
+\subsection{Filing information and market activity}
 \begin{table*}[t]
 \centering
-\caption{Test performance across 42,804 stock-days. Dir.\ AUC uses only realized intervals. R@4 is recall when selecting four stocks per opening. Lower Brier, ECE, IBS and intensity CRPS are better. Dashes indicate scores without distributional predictions or, for the constant prior, no meaningful ranking for daily alerts.}
+\caption{\textbf{Test performance across 42,804 stock-days.} Dir.\ AUC uses only realized intervals. R@4 is recall when selecting four stocks per opening. Lower Brier, ECE, IBS and intensity CRPS are better. Dashes indicate scores without distributional predictions or, for the constant prior, no meaningful ranking for daily alerts.}
 \label{tab:results}
 \small
 \setlength{\tabcolsep}{3.5pt}
@@ -218,61 +205,51 @@ LagHurdle hybrid & 0.1368 & 0.6743 & 0.0478 & 0.0173 & 0.6772 & 0.0400 & 0.1549 
 \end{tabular}
 \end{table*}
 
-\subsection{Which information improves the ranking?}
-The price-only HGB model reaches AP of 0.0726, above the 0.0520 positive rate (Table~\ref{tab:results}). Filing features alone yield 0.1093. Combining them with prices produces 0.1272. The paired increase over prices is 0.0546, with a 95\% interval of $[0.0400,0.0707]$. The multinomial and Cox models both reach about 0.127 AP with the same information.
+The positive rate was 5.20\% (Table~\ref{tab:results}). Prices alone gave AP of 0.0726. Filing indicators alone gave 0.1093. Combining prices and filings increased AP to 0.1272, a gain of 0.0546 over prices alone (95\% interval $[0.0400,0.0707]$). Both linear comparators reached approximately 0.127 with the same inputs.
 
-The largest remaining gain comes from the market aggregate. It lifts AP from 0.1272 to 0.1372, a difference of 0.0100 $[0.0015,0.0179]$. The corresponding change from market to lag-aware trees is $-0.0029$ $[-0.0077,0.0030]$. Neither the static nor the rewired comparison establishes a gain from learning the lags and links (Figure~\ref{fig:comparisons}). The market model is a useful default when the objective is risk ranking.
+Market aggregates increased AP to 0.1372. The gain over local HGB was 0.0100 $[0.0015,0.0179]$. Adding the industry and directed peer features to market HGB changed AP by $-0.0029$ $[-0.0077,0.0030]$. The lag model also showed no clear advantage over static or rewired links (Figure~\ref{fig:comparisons}). The hybrid reached 0.1368 AP, a difference of $-0.0005$ $[-0.0055,0.0041]$ relative to market HGB.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=.98\textwidth]{figures/fig_stage3_ablation.png}
-\caption{Paired average precision differences and 95\% block-bootstrap intervals. In panel A, each row subtracts the second tree model from the first. In panel B, each row subtracts the named model from the hybrid. The two panels use different horizontal scales.}
-\Description{Adding filings and market information gives the two positive intervals in panel A. All lag comparisons and hybrid comparisons include zero.}
+\includegraphics[width=.98\textwidth]{figures/benchmark/paired_differences.png}
+\caption{\textbf{Paired differences in average precision.} Points give test differences and lines give 95\% block-bootstrap intervals. (a) Each comparison subtracts the second tree model from the first. (b) Each comparison subtracts the named model from the hybrid. Horizontal scales differ between panels.}
+\Description{Adding filings and market features produced intervals above zero. All other comparisons included zero.}
 \label{fig:comparisons}
 \end{figure*}
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=.98\textwidth]{figures/fig_stage3_lag_graph.png}
-\caption{The 696 directed links fitted on training data span six delays. The heatmap shows mean LagHurdleNet gate weights across test openings by the issuer's filing status. Weights describe the model's allocation across feature blocks.}
-\Description{The market block has the highest mean weight in each group. The peer weight rises from 19.2 percent on days without a filing to 27.4 percent on earnings days.}
-\label{fig:peers}
-\end{figure*}
+\subsection{Stability of the directed graph}
+We fitted the graph separately on two consecutive halves of the training sessions. Each half produced 696 links. The two graphs shared 244 directed pairs, corresponding to a Jaccard index of 0.213. Only 54 pairs retained the same delay. In the full network the mean gate weight for peer features was 27.4\% on earnings mornings and 19.2\% on mornings without a filing. A larger gate weight measures how the model combines features. It does not identify transmission between firms.
 
-\paragraph{Do the links persist?}
-Figure~\ref{fig:peers} shows how the model weights the four feature blocks. We refit the graph separately on two consecutive halves of the training sessions. Of 696 directed edges per half, 244 occur in both halves, giving a Jaccard index of 0.213. Only 54 shared edges retain the same delay. A selected edge can reflect correlated exposure, the reporting calendar or sampling noise. The instability limits the interpretation of individual links as transmission paths.
+Market HGB exceeded local HGB in both 2022 (0.1300 versus 0.1179 AP) and 2023 (0.1466 versus 0.1396). We grouped issuers into thirds by the training median of adjusted close times volume. The corresponding AP differences were $-0.0035$, $+0.0177$ and $+0.0168$ from the lowest to the highest third, each with 14,268 observations. Industry comparisons had unequal support. The retail group had 251 positives among 4,920 observations, whereas the mining group had four among 492.
 
-\paragraph{Variation across populations.}
-Market HGB exceeds local HGB in both 2022 (0.1300 versus 0.1179 AP) and 2023 (0.1466 versus 0.1396). The gain varies with liquidity. Grouping issuers into thirds by median training-period adjusted close times volume gives AP changes of $-0.0035$, $+0.0177$ and $+0.0168$ from the least to the most liquid third. Each group contributes 14,268 observations. Industry estimates have very different precision. For example, retail has 251 positives in 4,920 observations, whereas the mining and energy group has only four in 492. We provide all group counts with the results.
+\subsection{Timing and intensity}
+The hybrid gave the highest observed range F1 (0.1549), followed by LagHurdleNet (0.1527). The hybrid's range precision was 0.1250 and its recall was 0.2034. Among observations with both a predicted and an observed interval, mean IoU was 0.666. Mean absolute errors were 0.84 sessions for onset and 2.03 for the observed endpoint. The conditional IoU excludes missed intervals and false alarms.
 
-\subsection{Interval forecasts and severity}
-The hybrid has the highest observed range F1 (0.1549), compared with 0.1527 for LagHurdleNet and 0.1466 for the market trees. The differences in range F1 are point estimates. The hybrid's range precision is 0.1250 and recall is 0.2034. Where both the forecast and the outcome contain an interval, mean IoU reaches 0.666 and the onset and observed endpoint errors average 0.84 and 2.03 sessions, respectively. This conditional comparison excludes missed intervals and false alarms, explaining why IoU looks substantially more favorable than F1.
+Of 2,227 positive observations, 918 began on the first session and 1,495 were still active on session ten. The censoring rate of 67.1\% limited the information available about duration. Duration negative log likelihood was 1.231 for the gated network, 1.416 for lag HGB and 1.266 for the hybrid.
 
-Of the 2,227 positive test rows, 918 start on the first session and 1,495 are still active at session ten. Intervals still active at session ten limit our ability to measure duration. The censoring-aware neural model achieves a duration negative log likelihood of 1.231, compared with 1.416 for the lag trees and 1.266 for the hybrid. The results favor keeping a survival objective for duration even when a simpler model ranks occurrence well.
+The hybrid median intensity prediction gave a mean absolute error of 0.620 score units. The training median gave 0.645 and filing-category medians gave 0.628. Using the absolute standardized shock at the first close gave 2.173. This last comparison requires a price unavailable at the opening. Hybrid pinball losses at the 10th, 50th and 90th percentiles were 0.095, 0.310 and 0.190. The Spearman correlation between predicted mean and observed peak was 0.223.
 
-The hybrid's median intensity prediction has a mean absolute error of 0.620 score units. The training median gives 0.645, and medians by filing category give 0.628. Using the absolute standardized first-close shock directly as the peak estimate gives 2.173. This last diagnostic observes a price unavailable at forecast time and omits all later movements. Pinball losses at the 10th, 50th and 90th percentiles are 0.095, 0.310 and 0.190. The correlation between predicted mean and realized peak is modest (Spearman $\rho=0.223$).
+\subsection{Probability calibration}
+The positive rate fell from 6.34\% in training to 2.22\% in validation and rose to 5.20\% in testing. Scaling the market model on validation increased test ECE from 0.0041 to 0.0175 and Brier score from 0.0475 to 0.0478. The final scaling step changed hybrid ECE from 0.0170 to 0.0173. Both hybrid components had already been scaled. We retained the procedure selected on validation.
 
-\subsection{Calibration across time}
-The positive rate falls from 6.34\% in training to 2.22\% in validation and returns to 5.20\% in the test period. Temperature scaling on 2021 does not transfer well. For the market trees it increases test ECE from 0.0041 to 0.0175 and Brier score from 0.0475 to 0.0478. The hybrid's final scaling step changes ECE from 0.0170 to 0.0173. Its components have already been scaled at this point. We retain the validation-based procedure in the main table so that the test results do not decide whether to apply it.
+On earnings mornings, mean hybrid risk by session ten was 24.58\%, compared with 29.46\% observed (Figure~\ref{fig:calibration}). The corresponding rates on the 40,734 openings without a same-day filing were 3.07\% and 4.71\%. This group included issuers with filings on neighboring days.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=.98\textwidth]{figures/paper_fig3_calibration_survival.png}
-\caption{Calibration after validation-based scaling. Left, each marker represents one score quantile, and the diagonal denotes agreement. Right, solid curves show observed cumulative onset rates and dashed curves show mean hybrid predictions. Groups use only the issuer's filing status at that opening.}
-\Description{Observed risk generally exceeds predicted risk. The largest onset jump occurs on session one for earnings disclosures.}
+\includegraphics[width=.98\textwidth]{figures/calibration/risk_and_onset.png}
+\caption{\textbf{Calibration on test observations.} (a) Each point represents a score quantile. The diagonal denotes agreement. (b) Solid curves show observed cumulative onset rates. Dashed curves show mean hybrid predictions for issuers grouped by filing status at the opening.}
+\Description{Forecast probabilities were generally lower than observed rates. On earnings mornings most onsets occurred on session one.}
 \label{fig:calibration}
 \end{figure*}
 
-The direction of the error is visible in Figure~\ref{fig:calibration}. On earnings mornings, the hybrid assigns 24.58\% probability to an interval by session ten, compared with 29.46\% observed. On the 40,734 mornings with no same-day filing, the corresponding values are 3.07\% and 4.71\%. This group differs from the narrower control in Figure~\ref{fig:events}, which also excludes neighboring filing days.
+\subsection{Co-occurring intervals at other issuers}
+We selected openings with exactly one material filing across the panel. We excluded potential recipients with a filing that morning or a material filing in the preceding three sessions. The sample contained 25 validation events and 64 test events, with 4,987 eligible recipient--event pairs in testing. We retained the event with no observed recipient interval.
 
-\subsection{Which other stocks move?}
-To associate a candidate set with one identifiable filing, we restrict this evaluation to mornings with exactly one material filing across the panel. We exclude recipients with a filing that morning or a material filing in the previous three sessions. This leaves 25 validation events and 64 test events, with 4,987 eligible issuer--event pairs in the test period. We retain the event with no observed recipient interval. The target is a co-occurring abnormal interval. A common shock can produce this outcome even if the filing has no effect on the recipient.
-
-For each event we threshold the recipient forecasts. We also evaluate sets of broader SIC groups, taking the maximum score of eligible members and counting a group as positive when any such member is positive. We choose one threshold per model and level by validation micro-F1 on the same quantile grid as before. The group target is easier to meet because any one member can qualify.
+For each model and level, we chose a threshold maximizing validation micro-F1 over the same 39 quantiles. A group was positive if any eligible member entered an interval. Its score was the largest member probability. The static model gave the highest observed stock F1, whereas the hybrid gave the highest group F1 (Table~\ref{tab:sets}). The hybrid's stock precision was 0.122. Shared exposure to other events can produce co-occurring intervals even when the source filing has no effect on the recipient.
 
 \begin{table}[t]
 \centering
-\caption{Micro-averaged set scores over 64 openings with exactly one material filing. The first three columns concern stocks and the last concerns groups.}
+\caption{\textbf{Set prediction at 64 openings with one material filing.} Scores are micro-averaged. The first three columns concern stocks and the last concerns groups.}
 \label{tab:sets}
 \small
 \begin{tabular}{@{}lrrrr@{}}
@@ -289,42 +266,40 @@ Hybrid & 0.122 & 0.228 & 0.159 & 0.518 \\
 \end{tabular}
 \end{table}
 
-The static control has the highest stock-level F1 in Table~\ref{tab:sets}. The hybrid achieves the highest group F1, but its stock-level precision is only 0.122. This small event sample gives little support for claims about which individual firms will react.
+\subsection{Headline sentiment}
+We evaluated the archived news feed over its shorter coverage period.\footnote{The collection script identifies the \href{https://huggingface.co/datasets/pmoe7/SP_500_Stocks_Data-ratios_news_price_10_yrs}{S\&P 500 stocks and news dataset}. We used the repository snapshot and its supplied sentiment fields.} We interpreted timestamps in New York time, discarded missing times and normalized case and punctuation. We kept each normalized story at its earliest opening across the panel, with one record per issuer at that opening. The 72,715 issuer--headline records extended from August 2020 to March 6, 2023. A zero count can reflect a gap in coverage.
 
-\subsection{What does headline sentiment add?}
-We run a separate experiment on the archived financial news feed.\footnote{The collection script identifies the \href{https://huggingface.co/datasets/pmoe7/SP_500_Stocks_Data-ratios_news_price_10_yrs}{S\&P 500 stocks and news dataset}. We use the repository snapshot and its supplied sentiment fields.} We interpret timestamps in New York time, discard missing times and normalize case and punctuation in each headline. For each normalized story, we retain at most one copy per issuer at its earliest observed opening across the panel. This keeps simultaneous multi-issuer coverage while preventing later copies from crossing splits. The resulting 72,715 issuer--headline records span August 2020 to March 6, 2023. Coverage varies across the period. A zero count can indicate a gap in the feed.
+We added six features to local HGB: log counts of all and high-priority headlines, mean compound, positive and negative sentiment, and maximum absolute compound sentiment. A fixed dictionary identified high-priority categories such as earnings and acquisitions. We trained from January 2021 through June 2022 and validated in the third quarter of 2022. Test openings ran from October 3, 2022 to February 21, 2023, leaving nine sessions to complete the final window.
 
-We add six features to local HGB: log counts of all and high-priority headlines, mean compound, positive and negative sentiment, and maximum absolute compound sentiment. A fixed dictionary flags priority categories such as earnings and acquisitions. We train from January 2021 through June 2022 and validate in the third quarter of 2022. The last complete test anchor is February 21, 2023. The final nine sessions supply outcomes. This yields 8,439 observations starting October 3, 2022, including 338 positives.
+Among 338 positives in 8,439 test observations, the conditional direction AUROC changed from 0.5955 to 0.5962. The paired 95\% interval for the change was $[-0.0089,0.0167]$. Occurrence AP fell from 0.0641 to 0.0609. We found no clear improvement from the headline features in this period.
 
-Adding headline counts and sentiment changes conditional direction AUROC from 0.5955 to 0.5962. The paired 95\% interval for the change is $[-0.0089,0.0167]$. Occurrence AP moves from 0.0641 to 0.0609. These data give little evidence that the headline block improves prediction on this short test period.
+\subsection{Daily alerts and directional returns}
+We selected four of 87 issuers independently at each opening, breaking ties by ticker. Of 1,968 hybrid alerts, 390 preceded an interval. Precision was 19.82\%, or 3.81 times the unconditional rate. The alerts covered 17.51\% of positive stock-days and 16.86\% of total absolute interval abnormal returns (Figure~\ref{fig:utility}). This sum includes gains and losses. Overlapping windows can count the same price movement more than once.
 
-\subsection{Daily alerts and a directional check}
-A team with capacity for four alerts can review 4.60\% of the 87 stocks each day. We rank stocks independently at each opening, breaking ties by ticker. Of 1,968 hybrid alerts, 390 are followed by an interval. Precision is 19.82\%, or 3.81 times the unconditional rate. The alerts capture 17.51\% of positive rows and 16.86\% of the sum of absolute interval abnormal returns over positive rows. Absolute magnitude includes both gains and losses. Overlapping windows can count a price shock more than once.
+We assigned a long position when the conditional probability of a positive sign was at least one half and a short position otherwise. We measured the signed return from the alert day's close to the following close. This convention excludes the overnight return preceding the decision. The holding period was shorter than the forecast horizon. The mean return was $-3.03$ basis points per alert before costs and $-13.03$ after a hypothetical ten-basis-point round trip.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=.98\textwidth]{figures/paper_fig4_economic_utility.png}
-\caption{Left, magnitude captured at fixed daily capacities. The dashed line shows expected capture under uniform selection. Right, Jaccard overlap between positive sets under alternative definitions and the reference. Each row specifies the tail probability and forecast horizon. Columns vary the estimation window.}
-\Description{The market and hybrid capture curves are close. Positive-set overlap declines when the threshold changes from a five percent to a one percent tail.}
+\includegraphics[width=.98\textwidth]{figures/robustness/alert_budget_and_labels.png}
+\caption{\textbf{Alert capacity and sensitivity to the outcome definition.} (a) The dashed line shows expected capture under uniform selection. (b) Each cell gives the Jaccard overlap of positive sets with the reference definition. Rows specify tail probability and horizon, and columns give the estimation length.}
+\Description{Market and hybrid capture curves were similar. Positive-set overlap decreased at the one percent tail.}
 \label{fig:utility}
 \end{figure*}
 
-As a directional check, we go long when the conditional probability of a positive sign is at least one half and short otherwise. Orders enter at the closing price of the alert session and exit at the following close. This convention excludes the return between the previous close and the decision. It tests a shorter holding period than the forecast interval. The mean signed hybrid return is $-3.03$ basis points per alert before costs and $-13.03$ after a hypothetical ten-basis-point round trip. The model's risk concentration does not translate into a profitable rule in this check.
+\subsection{Sensitivity to interval definitions}
+We recomputed labels for estimation lengths of 60, 120 and 180 sessions, horizons of 5, 10 and 20 sessions, and tail probabilities of 0.05 and 0.01. All 18 settings used the same 41,934 test observations. We held the predictions of nine models fixed to measure how their rankings depended on the target definition.
 
-\subsection{Sensitivity to the label definition}
-We recompute the labels at estimation lengths of 60, 120 and 180 sessions, horizons of 5, 10 and 20 sessions, and reference tail probabilities of 0.05 and 0.01. We use 41,934 stock-days with complete outcomes under all 18 specifications. The independent vectorized implementation exactly recovers the reference labels on these rows. To isolate target sensitivity, we hold the nine supervised tree and neural ranking scores fixed. The comparison measures how fixed ten-session forecasts transfer across label definitions.
+With a 120-session estimator and a 5\% tail, shortening the horizon to five sessions changed 2.77\% of labels. The Jaccard overlap of positive sets was 0.579. Tightening the tail to 1\% at the original horizon reduced overlap to 0.295. Kendall's rank correlation with the reference ordering ranged from 0.50 to 1.00. Market HGB exceeded local HGB in AP across all 18 settings.
 
-With the 120-session estimator and a 5\% tail, shortening the horizon to five sessions changes only 2.77\% of binary labels. Yet the Jaccard overlap of the positive sets is just 0.579. Tightening the tail to 1\% at the original horizon reduces overlap to 0.295 (Figure~\ref{fig:utility}). Across the grid, Kendall's rank correlation with the reference ordering ranges from 0.50 to 1.00. The market model exceeds the local model in AP in all 18 settings. The precise ranking among more complex alternatives is sensitive to the definition.
+\section{Discussion}
+Filing indicators and market aggregates improved risk ranking. Estimated delays varied substantially between training periods, and the directed model did not reliably outperform the controls. A broader market response could account for much of the apparent dependence between issuers. Establishing a specific transmission path would require dated economic links and independent evidence about affected firms.
 
-\section{Discussion and conclusion}
-The most reproducible result concerns information available to a risk monitor. Filings identify unusually active mornings, and a simple summary of activity across other issuers improves the ranking further. A gated network helps model duration under censoring. The evidence for learning a separate delay on each directed link is weaker. In particular, the hybrid's AP differs from the market model by $-0.0005$ with a paired interval of $[-0.0055,0.0041]$.
+The project initially proposed one observation per news--stock pair. Using openings instead allowed us to evaluate days without filings and impose a daily alert budget. We used a gated network in place of the proposed temporal Transformer. The filing audit verified selected timestamps and item codes. Independent annotators did not assess event relevance or interval severity.
 
-Relative to the proposal, we changed the primary unit from a news--stock pair to a stock at an opening. This makes days without announcements observable and permits a fixed monitoring budget. It also limits attribution. The event-level analysis covers a narrower population, and industry sets summarize member outcomes. We used a gated network and matched controls in place of the proposed temporal Transformer. The source audit cannot substitute for independent human judgments about event relevance or severity.
+We used Python 3.11.5, NumPy 1.24.3, pandas 2.2.3, scikit-learn 1.4.2 and PyTorch 2.4.1 on CPU. Individual seeds produced AP values of 0.1280, 0.1264 and 0.1289 for the local network and 0.1335, 0.1271 and 0.1274 for the gated network. The table evaluates the combined predictions.
 
-For an operational follow-up, the first priority is to test calibration on a later period with a rolling, fully matured validation sample. The next is to compare the learned links with dated supplier relationships and independently labeled recipients. Until then, the market aggregate provides the clearest benchmark for ranking risk, and interval forecasts should be accompanied by their censoring and calibration diagnostics.
-
-\paragraph{Reproduction.}
-The report directory contains the complete metric tables, input hashes, source checks and run commands. The reference run used Python 3.11.5, NumPy 1.24.3, pandas 2.2.3, scikit-learn 1.4.2 and PyTorch 2.4.1 on CPU. The neural seed-level AP values were 0.1280, 0.1264 and 0.1289 locally and 0.1335, 0.1271 and 0.1274 with all four feature blocks. Table~\ref{tab:results} scores the combined predictions.
+\section{Conclusion}
+For these 87 issuers, the market aggregate gave the highest average precision. The hybrid gave the highest observed interval F1, but missed many intervals and underestimated absolute risk. The results support using filings to rank stocks for review. They provide limited evidence for predicting the direction of returns or identifying individual transmission paths.
 
 \bibliographystyle{ACM-Reference-Format}
 \balance

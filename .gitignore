@@ -1,5 +1,7 @@
 # data (raw large datasets stay local; keep curated stage1 S&P500+SEC8K benchmark datasets)
 data/*
+!data/audits/
+!data/reference/
 !data/external/
 data/external/*
 !data/external/stage1/

@@ -1,6 +1,6 @@
 """Stage 1: structured financial event extraction, e_i=(k_i, A_i, M_i, t_i).
 
-Full proposal schema (see docs/ref/proposal.pdf §4.1):
+Full proposal schema (see docs/proposals/Event-Driven_AIVP_Proposal.md):
   k_i  event type — 20-class taxonomy, letter-coded families matching the
        prior CausalLagStock system (C=corporate earnings/guidance,
        M=M&A, R=regulation/macro/litigation, K=analyst, F=financing,

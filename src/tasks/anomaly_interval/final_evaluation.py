@@ -322,9 +322,10 @@ def evaluate(out: Path):
         ("lag", "static"), ("lag", "rewired"), ("hybrid", "local"),
         ("hybrid", "market"), ("hybrid", "lag"), ("hybrid", "net_local"), ("hybrid", "cox")])
     summary = clean_json(results)
-    (out / "results.json").write_text(json.dumps(summary, indent=2, allow_nan=False)+"\n", encoding="utf8")
+    from .figure_data import export_tables
+    export_tables(out, summary, panel, te)
     from .final_figures import render
-    render(out, summary)
+    render(out)
 
 
 if __name__ == "__main__":

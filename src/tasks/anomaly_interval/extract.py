@@ -2,7 +2,7 @@
 
 Fresh implementation for the anomaly_interval module (the demo scripts were
 a prototype and are not reused). Schema follows proposal §3.1 and
-docs/ref/proposal.pdf §4.1:
+docs/proposals/Event-Driven_AIVP_Proposal.md:
 
   k_i  20-class letter-coded taxonomy (C=earnings/guidance, M=M&A,
        R=macro/regulation/litigation, K=analyst, F=financing,
