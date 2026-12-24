@@ -189,7 +189,7 @@ def global_lag_graph(N: int, default_lag: int = 1) -> tuple[np.ndarray, np.ndarr
 
 
 def sic_division(sic2: str) -> str:
-    """Map 2-digit SEC SIC Major Group to standard US SIC Division (10 macro economic sectors)."""
+    """Project grouping of SIC major groups, subdividing manufacturing."""
     try:
         code = int(str(sic2)[:2])
     except Exception:
@@ -225,10 +225,10 @@ def sic_industry_graph(
     sic_map: dict[str, str],
     default_lag: int = 1,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Build official leave-self-out SEC SIC economic industry graph.
+    """Build a leave-self-out industry graph from SEC SIC codes.
 
-    Connects firms sharing the exact 2-digit SIC Major Group (weight 1.0); for singleton
-    2-digit groups, falls back to broader SIC economic division (weight 0.5).
+    Connect two-digit peers with weight 1. If fewer than two are available,
+    add other firms from the broader project group with weight 0.5.
     """
     N = len(tickers)
     sic2 = [str(sic_map.get(t, "")).zfill(4)[:2] if sic_map.get(t) else "" for t in tickers]

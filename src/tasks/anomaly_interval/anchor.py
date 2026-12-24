@@ -14,6 +14,9 @@ MIN_OPEN, MIN_CLOSE = 9 * 60 + 30, 16 * 60
 
 
 def anchor_dates(ts_utc: pd.Series, calendar: pd.DatetimeIndex) -> pd.Series:
+    """First strictly later opening. Never fold releases beyond the sample into its last day."""
+    if calendar.empty or not calendar.is_monotonic_increasing or calendar.has_duplicates:
+        raise ValueError("Expected a non-empty, increasing trading calendar")
     et = pd.DatetimeIndex(ts_utc).tz_convert("America/New_York")
     days = et.normalize().tz_localize(None).to_numpy()
     mins = (et.hour * 60 + et.minute).to_numpy()
@@ -22,8 +25,10 @@ def anchor_dates(ts_utc: pd.Series, calendar: pd.DatetimeIndex) -> pd.Series:
     idx = np.clip(idx, 0, len(cal) - 1)
     is_trading = cal[idx] == days
     anchor = idx + np.where(is_trading & (mins >= MIN_OPEN), 1, 0)
-    anchor = np.clip(anchor, 0, len(cal) - 1)
-    return pd.Series(pd.DatetimeIndex(cal[anchor]), index=ts_utc.index, name="anchor_date")
+    valid = (~et.isna()) & (days >= cal[0]) & (days <= cal[-1]) & (anchor < len(cal))
+    result = np.full(len(days), np.datetime64("NaT"), dtype=cal.dtype)
+    result[valid] = cal[anchor[valid]]
+    return pd.Series(result, index=ts_utc.index, name="anchor_date")
 
 
 def anchor_validation(news: pd.DataFrame, ret: pd.DataFrame, adj: pd.DataFrame,

@@ -135,8 +135,7 @@ class Labeler:
             train_pos = int(np.searchsorted(self.cal, train_end, side="right"))
             # Window ends at index `t0 + offset + H - 1 < train_pos`
             train_max_t0 = train_pos - offset - H
-            if train_max_t0 >= self.start:
-                max_t0 = min(max_t0, train_max_t0)
+            max_t0 = min(max_t0, train_max_t0)
         return max_t0
 
     # ---------- 2.2 placebo calibration ----------
@@ -171,6 +170,8 @@ class Labeler:
 
         max_t0 = self._window_upper_bound(H, inclusive=inclusive, train_only=train_only)
         all_valid = list(range(self.start, max_t0 + 1))
+        if not all_valid:
+            raise ValueError("No complete calibration window before the cutoff")
         min_valid = min(cfg.label.placebo_min_valid, max(30, len(all_valid) // 2)) if train_only else cfg.label.placebo_min_valid
 
         rows = {}
@@ -276,7 +277,7 @@ class Labeler:
         ell_vol = self.calib[f"ell_vol_{alpha_name}"].to_dict() if has_vol else None
 
         day = (
-            events.sort_values("confidence", ascending=False)
+            events.sort_values(["confidence", "canonical_id"], ascending=[False, True])
             .groupby(["ticker", "anchor_date"], sort=False)
             .agg(
                 n_items=("canonical_id", "size"),
@@ -442,7 +443,7 @@ class Labeler:
             })
         calib_sec = pd.DataFrame(rows).set_index("sector")
         day = (
-            events.sort_values("confidence", ascending=False)
+            events.sort_values(["confidence", "canonical_id"], ascending=[False, True])
             .groupby(["ticker", "anchor_date"], sort=False)
             .agg(canonical_id=("canonical_id", "first"))
             .reset_index()

@@ -1,0 +1,13 @@
+# Python 3.11, CPU benchmark and offline tests
+numpy==1.24.3
+pandas==2.2.3
+scipy==1.11.1
+scikit-learn==1.4.2
+torch==2.4.1
+matplotlib==3.7.2
+threadpoolctl==3.5.0
+joblib==1.2.0
+tzdata==2023.3
+PyYAML==6.0
+pyarrow==11.0.0
+pytest==7.4.0

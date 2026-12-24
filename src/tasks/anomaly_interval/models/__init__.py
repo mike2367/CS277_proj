@@ -1,8 +1,8 @@
-"""Publication-grade competing-risks survival and multi-scale graph models."""
+"""Competing-risks survival and multi-scale graph models."""
 from .lag_hurdle import (
     LagHurdleNet,
     classical_econometric_scores,
-    fit_predict_competing_risks_cox,
+    fit_predict_multinomial,
     fit_predict_lag_hurdle,
     temperature_calibrate,
 )
@@ -10,7 +10,7 @@ from .lag_hurdle import (
 __all__ = [
     "LagHurdleNet",
     "classical_econometric_scores",
-    "fit_predict_competing_risks_cox",
+    "fit_predict_multinomial",
     "fit_predict_lag_hurdle",
     "temperature_calibrate",
 ]

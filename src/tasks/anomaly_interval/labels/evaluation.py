@@ -283,7 +283,7 @@ def block_bootstrap_diff(
     if not diffs:
         return {"diff": float(point), "ci_lo": float("nan"), "ci_hi": float("nan"), "p_val": float("nan")}
     arr = np.asarray(diffs)
-    p_two = float(2.0 * min(np.mean(arr <= 0.0), np.mean(arr >= 0.0)))
+    p_two = 2.0 * (1 + min(np.sum(arr <= 0.0), np.sum(arr >= 0.0))) / (len(arr) + 1)
     return {
         "diff": float(point),
         "ci_lo": float(np.quantile(arr, 0.025)),

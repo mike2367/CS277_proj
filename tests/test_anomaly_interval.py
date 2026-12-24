@@ -6,6 +6,14 @@ import pandas as pd
 from src.tasks.anomaly_interval import config, data_io
 
 
+def needs_cmin(test):
+    cfg = config.load()
+    return unittest.skipUnless(
+        cfg.precomputed.exists() or cfg.sector_map.exists(),
+        "Optional CMIN-US integration data absent. Run python -m src.tasks.anomaly_interval.prepare_legacy",
+    )(test)
+
+
 class ConfigTests(unittest.TestCase):
     def test_loads_expected_values(self):
         cfg = config.load()
@@ -15,12 +23,14 @@ class ConfigTests(unittest.TestCase):
         self.assertAlmostEqual(cfg.label.alpha_main, 0.05)
         self.assertLess(cfg.train_end, cfg.valid_end)
 
+    @needs_cmin
     def test_paths_exist(self):
         cfg = config.load()
         self.assertTrue(cfg.precomputed.is_dir())
         self.assertTrue(cfg.sector_map.is_file())
 
 
+@needs_cmin
 class ArtifactTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

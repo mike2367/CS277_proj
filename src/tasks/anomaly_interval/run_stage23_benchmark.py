@@ -30,7 +30,6 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from src.utils.paths import REPO
-from src.tasks.anomaly_interval.anchor import anchor_dates
 from src.tasks.anomaly_interval.extract import COMPILED
 from src.tasks.anomaly_interval.graph.relations import (
     fit_event_anomaly_lag_graph,
@@ -53,6 +52,7 @@ from src.tasks.anomaly_interval.labels.evaluation import (
 from src.tasks.anomaly_interval.labels.intervals import peak_bins
 from src.tasks.anomaly_interval.run_stage1_validation import (
     DATA_DIR,
+    aligned_headlines,
     build_huber_panels,
     load_sec_8k_events,
     make_labeler,
@@ -64,16 +64,8 @@ REPORT_MD = REPO / "docs" / "stage23_benchmark_report.md"
 
 # ---------- 1. Unified Panel Builder (zero look-ahead) ----------
 
-def build_daily_panel(
-    sar: pd.DataFrame,
-    ar: pd.DataFrame,
-    ret: pd.DataFrame,
-    prices_csv: Path,
-    sec_ev: pd.DataFrame,
-    news_csv: Path,
-    train_end: str = "2020-12-31",
-):
-    """Build strictly pre-open aligned daily tensors (T, N, F) and inclusive hysteresis targets."""
+def price_filing_features(sar, ret, prices_csv, sec_ev):
+    """Shared local block for both the fitted benchmark and the Cox comparator."""
     cal = sar.index
     tickers = list(sar.columns)
     T, N = sar.shape
@@ -89,7 +81,6 @@ def build_daily_panel(
 
     R = ret.fillna(0.0).to_numpy()
     S = sar.fillna(0.0).to_numpy()
-    A = ar.fillna(0.0).to_numpy()
     abs_S = np.abs(S)
     mkt = R.mean(axis=1)
 
@@ -169,6 +160,30 @@ def build_daily_panel(
         "has_8k_exec", "has_8k_restruct", "has_8k_mat_3d", "days_since_8k", "earn_cycle_qtr",
     ]
 
+    return X_price, X_8k, price_names, ev8k_names
+
+
+def build_daily_panel(
+    sar: pd.DataFrame,
+    ar: pd.DataFrame,
+    ret: pd.DataFrame,
+    prices_csv: Path,
+    sec_ev: pd.DataFrame,
+    news_csv: Path,
+    train_end: str = "2020-12-31",
+):
+    """Build pre-open aligned daily tensors (T, N, F) and inclusive hysteresis targets."""
+    cal = sar.index
+    tickers = list(sar.columns)
+    T, N = sar.shape
+    pos = {d: i for i, d in enumerate(cal)}
+    tk_idx = {tk: i for i, tk in enumerate(tickers)}
+    R = ret.fillna(0.0).to_numpy()
+    S = sar.fillna(0.0).to_numpy()
+    A = ar.fillna(0.0).to_numpy()
+    X_price, X_8k, price_names, ev8k_names = price_filing_features(sar, ret, prices_csv, sec_ev)
+    ev_8k_any, ev_8k_mat, ev_8k_earn = (X_8k[:, :, i] for i in range(3))
+
     # S&P 500 Financial News + VADER Sentiment daily matrices (for 2021-2023 news sub-benchmark)
     ev_news_cnt = np.zeros((T, N), dtype=np.float32)
     ev_news_t1 = np.zeros((T, N), dtype=np.float32)
@@ -177,15 +192,7 @@ def build_daily_panel(
     ev_news_neg_sum = np.zeros((T, N), dtype=np.float32)
     ev_news_abs_sent_max = np.zeros((T, N), dtype=np.float32)
 
-    ndf = pd.read_csv(news_csv, usecols=["date", "time", "ticker", "headline", "compound", "pos", "neg"])
-    ndf = ndf[ndf["ticker"].isin(tickers)].dropna(subset=["headline", "date"]).copy()
-    dt_str = ndf["date"].astype(str).str.strip() + " " + ndf["time"].fillna("08:00AM").astype(str).str.strip()
-    dt_et = pd.to_datetime(dt_str, format="%b-%d-%y %I:%M%p", errors="coerce")
-    ndf = ndf.loc[dt_et.notna()].copy()
-    dt_et = dt_et.loc[dt_et.notna()]
-    ts_utc = dt_et.dt.tz_localize("America/New_York", ambiguous="NaT", nonexistent="shift_forward").dropna().dt.tz_convert("UTC")
-    ndf = ndf.loc[ts_utc.index].copy()
-    ndf["anchor_date"] = anchor_dates(ts_utc, cal)
+    ndf = aligned_headlines(news_csv, cal, tickers)
 
     t1_set = {"C1", "C2", "C3", "C4", "M1", "M2", "R1", "R2", "K1", "K2"}
     for row in ndf.itertuples(index=False):
@@ -239,7 +246,7 @@ def build_daily_panel(
     v_peak = np.full((T, N), np.nan, dtype=np.float32)
 
     start_idx = int(np.searchsorted(cal, pd.Timestamp("2016-01-01")))
-    end_idx = T - H
+    end_idx = T - H + 1
     for s in range(N):
         th, thl, ell = th_arr[s], th_low_arr[s], ell_arr[s]
         for t in range(start_idx, end_idx):
@@ -284,6 +291,10 @@ def build_daily_panel(
         "tickers": tickers,
         "start_idx": start_idx,
         "end_idx": end_idx,
+        "horizon": H,
+        "news_end": ndf["anchor_date"].max(),
+        "news_count": len(ndf),
+        "news_start": ndf["anchor_date"].min(),
         "X_price": X_price,
         "X_8k": X_8k,
         "X_news": X_news,
@@ -313,9 +324,12 @@ def build_daily_panel(
 
 
 def flatten_split(panel: dict, t_lo: str, t_hi: str, ticker_mask: np.ndarray | None = None):
+    """Keep an anchor only if all H inclusive outcome sessions belong to the split."""
     cal = panel["cal"]
     t_idx = np.flatnonzero((cal >= pd.Timestamp(t_lo)) & (cal <= pd.Timestamp(t_hi)))
-    t_idx = t_idx[(t_idx >= panel["start_idx"]) & (t_idx < panel["end_idx"])]
+    horizon = panel.get("horizon", 10)
+    stop = cal.searchsorted(pd.Timestamp(t_hi), side="right") - horizon + 1
+    t_idx = t_idx[(t_idx >= panel["start_idx"]) & (t_idx < min(panel["end_idx"], stop))]
     N = len(panel["tickers"])
     s_idx = np.arange(N) if ticker_mask is None else np.flatnonzero(ticker_mask)
     tt, ss = np.meshgrid(t_idx, s_idx, indexing="ij")
@@ -334,12 +348,13 @@ def flatten_split(panel: dict, t_lo: str, t_hi: str, ticker_mask: np.ndarray | N
         "v_peak": panel["v_peak"][tt, ss].astype(float),
         "has_own_8k": panel["ev_8k_any"][tt, ss] > 0,
         "has_own_8k_mat": panel["ev_8k_mat"][tt, ss] > 0,
+        "has_own_8k_earn": panel["ev_8k_earn"][tt, ss] > 0,
         "has_own_8k_3d": panel["X_8k"][tt, ss, 7] > 0,
         "nbr_8k_active": (panel["G_ours"][tt, ss, 0] > 0) | (panel["G_ours"][tt, ss, 1] > 0) | (panel["G_ours"][tt, ss, 2] > 0),
         "nbr_shock_active": panel["G_ours"][tt, ss, 5] >= 2.0,
     })
     df["duration"] = np.where(df["delta"] == 1, df["T_off"] - df["T_on"] + 1, 0)
-    df["right_censored"] = (df["delta"] == 1) & (df["T_off"] == 10)
+    df["right_censored"] = (df["delta"] == 1) & (df["T_off"] == horizon)
     return df, tt, ss
 
 
@@ -574,6 +589,7 @@ def evaluate_arm(df_va, p_va, pred_va, df_te, p_te, pred_te, rank_only: bool = F
         for p, a, b in zip(p_te, t_on_hat, t_off_hat)
     ]
     m.update(range_based_f1(true_ivs, pred_ivs, alpha=0.0))
+    m["occurrence_threshold"] = best_th
     m.update(direction_metrics(df_te["R"].to_numpy(int), p_pos_given_hit, p_te, hit_threshold=best_th))
     return m
 
@@ -916,7 +932,7 @@ def main():
     # ===== Experiment 5: News-Sentiment Incremental Benchmark (2021-2022H1 Train -> 2022H2-2023 OOS Test) =====
     df_ntr, tt_ntr, ss_ntr = flatten_split(panel, "2021-01-01", "2022-06-30")
     df_nva, tt_nva, ss_nva = flatten_split(panel, "2022-07-01", "2022-09-30")
-    df_nte, tt_nte, ss_nte = flatten_split(panel, "2022-10-01", "2023-12-31")
+    df_nte, tt_nte, ss_nte = flatten_split(panel, "2022-10-01", panel["news_end"])
     news_rows = []
     for name, blocks in [
         ("Price-Only (News Era)", ["X_price"]),
@@ -981,7 +997,7 @@ def main():
         "## 6. 冷启动股票零样本迁移（80 股训练 → 15 只未见股票 OOS 测试，n=%d）" % len(df_te_c),
         to_md(df_cold),
         "",
-        "## 7. 财经新闻 + VADER 情绪增量检验（2021–2022H1 训练 → 2022Q4–2023 OOS 测试，n=%d）" % len(df_nte),
+        f"## 7. 财经新闻 + VADER 情绪增量检验（测试锚定日截至 {df_nte.date.max().date()}，n={len(df_nte)}）",
         to_md(df_news),
         "",
         "## 8. 生成图表",

@@ -61,7 +61,8 @@ def map_8k_item_category(items_str: str) -> tuple[str, str]:
     return "8K_Other", "tier3_routine_8k"
 
 
-def build_huber_panels(prices_csv: Path, est: int = 120, gap: int = 3) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+def build_huber_panels(prices_csv: Path, est: int = 120, gap: int = 3, *,
+                       universe: list[str] | None = None) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Build rolling 120d Huber + Patell + Boehmer SAR and AR panels (cached to CSV/NPZ)."""
     cache_npz = DATA_DIR / "huber_panels_cache.npz"
     p = pd.read_csv(prices_csv)
@@ -69,7 +70,7 @@ def build_huber_panels(prices_csv: Path, est: int = 120, gap: int = 3) -> tuple[
     adj = p.pivot(index="date", columns="ticker", values="adj_close").sort_index()
     vol = p.pivot(index="date", columns="ticker", values="volume").sort_index()
     # Keep tickers with >= 95% trading-day coverage across 2015-2023
-    valid_cols = adj.columns[adj.notna().mean() >= 0.95]
+    valid_cols = adj.columns[adj.notna().mean() >= 0.95] if universe is None else universe
     adj = adj[valid_cols]
     vol = vol[valid_cols]
     ret = adj.pct_change(fill_method=None)
@@ -78,9 +79,10 @@ def build_huber_panels(prices_csv: Path, est: int = 120, gap: int = 3) -> tuple[
     cal = ret.index
     tickers = list(ret.columns)
 
-    if cache_npz.exists():
-        z = np.load(cache_npz, allow_pickle=True)
-        if list(z["tickers"]) == tickers and len(z["dates"]) == len(cal):
+    use_cache = universe is None and est == 120 and gap == 3 and prices_csv == DATA_DIR / "sp500_prices_2015_2023.csv"
+    if use_cache and cache_npz.exists():
+        z = np.load(cache_npz, allow_pickle=False)
+        if list(z["tickers"]) == tickers and np.array_equal(z["dates"], cal.to_numpy()):
             sar = pd.DataFrame(z["sar"], index=cal, columns=tickers)
             ar = pd.DataFrame(z["ar"], index=cal, columns=tickers)
             print(f"[cache] loaded Huber panels {sar.shape}")
@@ -89,7 +91,7 @@ def build_huber_panels(prices_csv: Path, est: int = 120, gap: int = 3) -> tuple[
     t0_wall = time.time()
     T, N = ret.shape
     R = ret.to_numpy()
-    mkt = np.nanmean(R, axis=1)
+    mkt = ret.mean(axis=1).to_numpy()
     dow = pd.get_dummies(cal.dayofweek).iloc[:, 1:5].to_numpy(float)
     vol_state = pd.Series(mkt, index=cal).rolling(20).std().to_numpy()
     lv = np.log(vol.replace(0, np.nan))
@@ -138,7 +140,8 @@ def build_huber_panels(prices_csv: Path, est: int = 120, gap: int = 3) -> tuple[
     sar = sar_raw.div(c_norm.replace(0, np.nan), axis=0)
     ar_df = pd.DataFrame(ar, index=cal, columns=tickers)
 
-    np.savez_compressed(cache_npz, sar=sar.to_numpy(), ar=ar_df.to_numpy(), tickers=np.array(tickers), dates=cal.to_numpy())
+    if use_cache:
+        np.savez_compressed(cache_npz, sar=sar.to_numpy(), ar=ar_df.to_numpy(), tickers=np.array(tickers), dates=cal.to_numpy())
     print(f"[huber] estimated {sar.shape} panels in {time.time() - t0_wall:.1f}s (SAR std={sar.stack().std():.3f})")
     return sar, ar_df, ret
 
@@ -168,7 +171,8 @@ def make_labeler(sar: pd.DataFrame, ar: pd.DataFrame, train_end: str = "2020-12-
     lb.cum = np.vstack([np.zeros((1, len(lb.tickers))), lb.arv.cumsum(axis=0)])
     lb.cum_abs = np.vstack([np.zeros((1, len(lb.tickers))), np.abs(lb.arv).cumsum(axis=0)])
     lb.pos = {d: i for i, d in enumerate(lb.cal)}
-    lb.start = lb.cfg.label.est_window + lb.cfg.label.est_gap + 1
+    lb.start = max(lb.cfg.label.est_window + lb.cfg.label.est_gap + 1,
+                   int(lb.cal.searchsorted(pd.Timestamp("2016-01-01"))))
     lb._calib_inclusive = True
     lb._calib_use_hysteresis = False
     return lb
@@ -185,6 +189,7 @@ def load_sec_8k_events(sec_csv: Path, cal: pd.DatetimeIndex, tickers: list[str],
     df["ts_utc"] = ts
     df = df.dropna(subset=["ts_utc"]).copy()
     df["anchor_date"] = anchor_dates(df["ts_utc"], cal)
+    df = df.dropna(subset=["anchor_date"]).drop_duplicates(["ticker", "accession"]).copy()
     cats = df["items"].map(map_8k_item_category)
     df["event_code"] = [c[0] for c in cats]
     df["sec_tier"] = [c[1] for c in cats]
@@ -195,13 +200,14 @@ def load_sec_8k_events(sec_csv: Path, cal: pd.DatetimeIndex, tickers: list[str],
     pri = {"tier1_material": 0.95, "tier2_corporate": 0.70, "tier3_routine_8k": 0.30}
     df["confidence"] = df["sec_tier"].map(pri).fillna(0.30)
     df["split"] = np.where(df["anchor_date"] <= pd.Timestamp(train_end), "train", "test_oos")
-    return df[["ticker", "anchor_date", "canonical_id", "title", "event_code", "sec_tier", "scope", "split", "confidence", "items"]]
+    return df[["ticker", "anchor_date", "canonical_id", "title", "event_code", "sec_tier", "scope", "split", "confidence", "items", "ts_utc"]]
 
 
-def load_sp500_news_events(news_csv: Path, cal: pd.DatetimeIndex, tickers: list[str], train_end: str) -> pd.DataFrame:
-    df = pd.read_csv(news_csv, usecols=["date", "time", "ticker", "headline"])
-    df = df[df["ticker"].isin(tickers)].dropna(subset=["headline", "date"]).copy()
-    dt_str = df["date"].astype(str).str.strip() + " " + df["time"].fillna("08:00AM").astype(str).str.strip()
+def aligned_headlines(news_csv: Path, cal: pd.DatetimeIndex, tickers: list[str]) -> pd.DataFrame:
+    """Use the first observed copy, independent of file order. Do not assume missing times are pre-open."""
+    df = pd.read_csv(news_csv)
+    df = df[df["ticker"].isin(tickers)].dropna(subset=["headline", "date", "time"]).copy()
+    dt_str = df["date"].astype(str).str.strip() + " " + df["time"].astype(str).str.strip()
     dt_et = pd.to_datetime(dt_str, format="%b-%d-%y %I:%M%p", errors="coerce")
     df = df.loc[dt_et.notna()].copy()
     dt_et = dt_et.loc[dt_et.notna()]
@@ -211,8 +217,16 @@ def load_sp500_news_events(news_csv: Path, cal: pd.DatetimeIndex, tickers: list[
     df["ts_utc"] = ts_utc
     df["title"] = df["headline"].astype(str)
     df["canonical_id"] = [canonical_id(t) for t in df["title"]]
-    df = df.drop_duplicates(subset=["ticker", "canonical_id"]).copy()
     df["anchor_date"] = anchor_dates(df["ts_utc"], cal)
+    df = df.dropna(subset=["anchor_date"]).sort_values(["ts_utc", "ticker", "title"])
+    # A syndicated story can name several issuers at the same open. Never
+    # backdate a later copy or let it appear in a later split.
+    first_open = df.groupby("canonical_id")["anchor_date"].transform("min")
+    return df[df.anchor_date == first_open].drop_duplicates(["ticker", "canonical_id"]).copy()
+
+
+def load_sp500_news_events(news_csv: Path, cal: pd.DatetimeIndex, tickers: list[str], train_end: str) -> pd.DataFrame:
+    df = aligned_headlines(news_csv, cal, tickers)
     # Apply project's exact 21-code regex taxonomy from extract.py
     codes, scopes, confs = [], [], []
     for t in df["title"]:

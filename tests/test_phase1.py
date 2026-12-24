@@ -3,7 +3,7 @@ import unittest
 
 import pandas as pd
 
-from src.tasks.anomaly_interval import anchor, data_io, dedup, extract
+from src.tasks.anomaly_interval import anchor, config, dedup, extract
 
 
 class DedupTests(unittest.TestCase):
@@ -79,8 +79,10 @@ class ExtractTests(unittest.TestCase):
 
 
 class SplitIntegrityTests(unittest.TestCase):
+    @unittest.skipUnless(config.load().precomputed.exists() or config.load().sector_map.exists(),
+                         "Optional CMIN-US integration data absent. Run python -m src.tasks.anomaly_interval.prepare_legacy")
     def test_no_story_crosses_splits(self):
-        ev = pd.read_parquet("data/precomputed/events.parquet",
+        ev = pd.read_parquet(config.load().precomputed / "events.parquet",
                              columns=["canonical_id", "split"])
         chk = ev.groupby("canonical_id")["split"].nunique()
         self.assertEqual(int((chk > 1).sum()), 0)

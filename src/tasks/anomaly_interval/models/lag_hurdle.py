@@ -1,6 +1,6 @@
 """LagHurdleNet: Multi-Scale Context-Gated Competing-Risks Survival & Anomaly-Interval Network,
 plus classical econometrics / TSAD / survival baselines (EWMA-GARCH, Lee-Mykland Jump, CUSUM,
-Discrete-Time Competing-Risks Cox, DeepHit).
+multinomial logit and the local neural ablation).
 """
 from __future__ import annotations
 
@@ -77,9 +77,9 @@ def classical_econometric_scores(ret: np.ndarray, sar: np.ndarray) -> dict[str, 
     return {"ewma_garch": ewma_vol, "lee_mykland": lm_jump, "cusum": cusum}
 
 
-# ---------- 3. Discrete-Time Competing-Risks Cox (Linear Multinomial Hazard) ----------
+# ---------- 3. Multinomial baseline for joint onset and direction ----------
 
-def fit_predict_competing_risks_cox(
+def fit_predict_multinomial(
     X_tr: np.ndarray,
     df_tr: pd.DataFrame,
     X_va: np.ndarray,
@@ -87,7 +87,7 @@ def fit_predict_competing_risks_cox(
     X_te: np.ndarray,
     df_te: pd.DataFrame,
 ):
-    """Discrete-time competing-risks proportional-odds linear survival baseline (21 outcomes)."""
+    """Multinomial logistic baseline over no event and 20 onset/sign classes."""
     y_tr = df_tr["delta"].to_numpy(int)
     t_tr = df_tr["T_on"].to_numpy(int)
     r_tr = df_tr["R"].to_numpy(int)
@@ -135,7 +135,7 @@ def fit_predict_competing_risks_cox(
 class LagHurdleNet(nn.Module):
     """Multi-scale context-gated competing-risks survival & anomaly-interval network.
 
-    Accepts a list of scale feature blocks `[x_self, g_mkt, g_ind, g_peer]` (or `[x_self]` for DeepHit-Local).
+    Accepts scale feature blocks `[x_self, g_mkt, g_ind, g_peer]` (or just `[x_self]` for the local model).
     Produces:
       - `logits_cr`: (B, 21) competing-risks distribution (0=censored, 1..20=(T_on, R))
       - `logits_dur`: (B, 11) conditional right-censored duration distribution (1..10, 11+)
@@ -222,7 +222,7 @@ def fit_predict_lag_hurdle(
     weight_decay: float = 2e-2,
     calibrate: bool = True,
 ):
-    """Train LagHurdleNet (or DeepHit-Local when len(scale_dims)==1) with exact competing-risks
+    """Train LagHurdleNet (local ablation when len(scale_dims)==1) with exact competing-risks
     survival NLL, right-censored duration survival NLL, differentiable discrete CRPS intensity loss,
     and post-hoc validation temperature calibration."""
     torch.manual_seed(seed)
